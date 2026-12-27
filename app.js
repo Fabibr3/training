@@ -234,8 +234,4 @@ function takt(){
 setInterval(takt,200);
 zeig(true);wach();
 // Start ohne Internet
-if('serviceWorker'in navigator){
-  // Beim ersten Öffnen ist die Schrift schon geladen, bevor gespeichert werden kann. Darum einmal nachholen.
-  navigator.serviceWorker.addEventListener('controllerchange',async()=>{await document.fonts.ready;performance.getEntriesByType('resource').filter(x=>/^https:\/\/fonts\./.test(x.name)).forEach(x=>fetch(x.name,{mode:x.name.includes('googleapis')?'no-cors':'cors'}).catch(()=>{}))});
-  navigator.serviceWorker.register('sw.js').catch(()=>{});
-}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
