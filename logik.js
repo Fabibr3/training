@@ -34,15 +34,18 @@ function swingStand(log){
   const mal=l.length,wochen=new Set(l.map(x=>wochenNr(x.t))).size;
   return{mal,wochen,frei:mal>=6&&wochen>=4};
 }
-function radStand(log,jetzt){
-  const l=log.filter(x=>x.art!=='frei').sort((a,b)=>b.t-a.t)[0];
-  if(!l)return{tag:'A',warten:0};
+// Fertige Pläne mit zwei Tagen im Wechsel
+const PLAENE={rad:{n:'Rad-Plan',tage:['A','B']},po:{n:'Po, Beine und Bauch',tage:['PA','PB']}};
+const planVon=art=>Object.values(PLAENE).find(p=>p.tage.includes(art));
+function planStand(log,jetzt,tage){
+  const l=log.filter(x=>tage.includes(x.art)).sort((a,b)=>b.t-a.t)[0];
+  if(!l)return{tag:tage[0],warten:0};
   const fertig=l.u.length>1; // nach nur einer Übung bleibt derselbe Tag dran
-  return{tag:fertig?(l.art==='A'?'B':'A'):l.art,warten:Math.max(0,3-(tagNr(jetzt)-tagNr(l.t))),zuletzt:l};
+  return{tag:fertig?tage.find(x=>x!==l.art):l.art,warten:Math.max(0,3-(tagNr(jetzt)-tagNr(l.t))),zuletzt:l};
 }
 // Wochenziel: zwei Rad-Tage von Montag bis Sonntag. Wie oben zählt ein Tag ab zwei Übungen.
 const RADZIEL=2;
-const radWoche=(log,jetzt)=>new Set(log.filter(l=>l.art!=='frei'&&l.u.length>1&&wochenNr(l.t)===wochenNr(jetzt)).map(l=>tagNr(l.t))).size;
+const radWoche=(log,jetzt)=>new Set(log.filter(l=>PLAENE.rad.tage.includes(l.art)&&l.u.length>1&&wochenNr(l.t)===wochenNr(jetzt)).map(l=>tagNr(l.t))).size;
 // Erstes und letztes Training je Übung. Es zählt der beste Satz mit dem Gewicht, das an dem Tag am öftesten dran war.
 function fortschritt(log){
   const o={};
@@ -57,7 +60,7 @@ const vergleich=(a,z)=>z.kg>a.kg?'kg':z.kg<a.kg?'leichter':z.slow&&!a.slow?'schw
 // Prüft gespeicherte oder wiederhergestellte Daten. Gibt null zurück, wenn etwas nicht stimmt.
 function pruefen(o,ids){
   const zahl=(x,max)=>typeof x==='number'&&isFinite(x)&&x>=0&&x<=max, kg=x=>x===null||(zahl(x,500)&&x>0), id=x=>ids.includes(x);
-  const satz=x=>x&&zahl(x.r,9999)&&kg(x.kg)&&zahl(x.z,9999), art=x=>['A','B','frei'].includes(x);
+  const satz=x=>x&&zahl(x.r,9999)&&kg(x.kg)&&zahl(x.z,9999), art=x=>x==='frei'||!!planVon(x);
   try{
     if(o.v!==1||!Array.isArray(o.log)||typeof o.st!=='object'||!o.st||typeof o.kg!=='object'||!o.kg)return null;
     if(!o.log.every(l=>zahl(l.t,8e15)&&art(l.art)&&Array.isArray(l.u)&&l.u.length&&l.u.every(u=>id(u.id)&&Array.isArray(u.s)&&u.s.length&&u.s.every(satz))))return null;
@@ -69,4 +72,4 @@ function pruefen(o,ids){
     return{v:1,log:o.log,st:o.st,kg:o.kg,gew:o.gew,ger:o.ger,swing:o.swing,lauf:l||null};
   }catch{return null}
 }
-if(typeof module!=='undefined')module.exports={GER,LEER,frisch,schluessel,tagNr,wochenNr,ziel,steigern,swingStand,radStand,radWoche,RADZIEL,fortschritt,pruefen,mitGewicht};
+if(typeof module!=='undefined')module.exports={GER,LEER,frisch,schluessel,tagNr,wochenNr,ziel,steigern,swingStand,planStand,PLAENE,planVon,radWoche,RADZIEL,fortschritt,pruefen,mitGewicht};

@@ -64,14 +64,23 @@ const zeile=(e,wahl)=>{
 };
 const swingText=()=>{const s=swingStand(D.log);return s.frei?'Antippen zum Freischalten':`Gesperrt. Zuerst Kreuzheben mit der Kettlebell: ${Math.min(6,s.mal)} von 6 Mal, in ${Math.min(4,s.wochen)} von 4 Wochen`};
 const gesternText=ms=>{const l=[...ms].filter(m=>{const t=zuletzt(m);return t&&vorTagen(t)<=1});return l.length?`${und(l)} hast du ${l.some(m=>vorTagen(zuletzt(m))===1)?'gestern':'heute'} schon trainiert. Ein Tag Pause tut gut.`:''};
+const mitHantel=()=>D.gew.Kurzhanteln.length>0;
+const planUeb=art=>RAD[art].map(i=>E[!mitHantel()&&ERSATZ[i]||i]);
+const titelVon=art=>{const p=planVon(art);return p?`${p.n}, Tag ${art.slice(-1)}`:'Training'};
+const morgenTag=n=>TAGE[(new Date().getDay()+n)%7];
+const planKarte=(v,extra='')=>{const p=planStand(D.log,Date.now(),PLAENE[v].tage);return b('v:'+v,`<span class="tx"><b>${titelVon(p.tag)}</b><small>${p.warten?`Pause bis ${morgenTag(p.warten)}`:'Fertiger Plan, geht ohne Geräte'}</small>${extra}</span>${ic('pfeil')}`,'radk')};
+function planSeite(v){
+  const p=planStand(D.log,Date.now(),PLAENE[v].tage),l=planUeb(p.tag),tausch=RAD[p.tag].some(i=>ERSATZ[i]);
+  return`<main>${zurueck(titelVon(p.tag))}${p.warten?hinweis(`Zwischen zwei Tagen dieses Plans liegen zwei Tage Pause. Am ${morgenTag(p.warten)} geht es weiter.`):hinweis(gesternText(new Set(l.map(e=>e.m))))}${hinweis(fahrtText)}<div class="karte abst">${l.map(e=>zeile(e)).join('')}</div>${tausch&&!mitHantel()?`<p class="lead abst">Hast du Kurzhanteln? Dann wird der Plan wirksamer.</p>${b('hanteln','Kurzhanteln eintragen','neben')}`:''}</main>
+  <div class="unten">${b('los:'+p.tag,`${p.warten?'Trotzdem starten':'Starten'}, ca. ${minuten(l)} Min.`,'haupt')}</div>`;
+}
 const fahrtText='Morgen eine harte Radfahrt? Dann lass Beine und Po heute aus.';
 
 const R={
 start(){
-  const r=radStand(D.log,Date.now());
   return`<main><h1>Was trainierst du?</h1><p class="lead">Du kannst auch mehrere Muskeln kombinieren.</p>${hinweis(meldung)}<div class="zwei"><section class="links">${koerper(S.mus,true)}</section><section>
   <div class="muskeln">${MUS.map(m=>b('mus:'+m,`<b>${m}</b><small>${wann(zuletzt(m))}</small>`,'muskel',`aria-pressed="${S.mus.has(m)}"`)).join('')}</div>
-  ${b('v:rad',`<span class="tx"><b>Rad-Plan, Tag ${r.tag}</b><small>${r.warten?`Pause bis ${TAGE[(new Date().getDay()+r.warten)%7]}`:'Fertig zusammengestellt, ohne Geräte'}</small>${wochenziel()}</span>${ic('pfeil')}`,'radk')}</section></div></main>
+  ${planKarte('rad',wochenziel())}${planKarte('po')}</section></div></main>
   ${S.mus.size?`<div class="unten">${b('v:liste',`Weiter mit ${S.mus.size>2?S.mus.size+' Muskeln':und([...S.mus])}`,'haupt')}</div>`:''}${nav()}`},
 liste(){
   vorwahl();
@@ -80,16 +89,13 @@ liste(){
   ${hinweis(gesternText(S.mus))}${S.mus.has('Beine')||S.mus.has('Po')?hinweis(fahrtText):''}
   ${ms.map(m=>{const l=gibt(m);return`<h2>${m}</h2>`+(l.length?`<div class="karte">${l.map(e=>zeile(e,true)).join('')}</div>`:hinweis(`Für ${m} gibt es damit keine Übung. Es geht mit: ${[...new Set(UEB.filter(e=>e.m===m).map(e=>GN[e.g]))].join(' oder ')}.`))}).join('')}</main>
   <div class="unten">${b('los:frei',n.length?`${n.length} ${n.length===1?'Übung':'Übungen'} starten, ca. ${minuten(n)} Min.`:'Hake eine Übung an','haupt',n.length?'':'disabled')}</div>`},
-rad(){
-  const r=radStand(D.log,Date.now()),l=RAD[r.tag].map(i=>E[i]);
-  return`<main>${zurueck(`Rad-Plan, Tag ${r.tag}`)}${r.warten?hinweis(`Zwischen zwei Rad-Plan-Tagen liegen zwei Tage Pause. Am ${TAGE[(new Date().getDay()+r.warten)%7]} geht es weiter.`):hinweis(gesternText(new Set(l.map(e=>e.m))))}${hinweis(fahrtText)}<div class="karte abst">${l.map(e=>zeile(e)).join('')}</div></main>
-  <div class="unten">${b('los:'+r.tag,`${r.warten?'Trotzdem starten':'Starten'}, ca. ${minuten(l)} Min.`,'haupt')}</div>`},
+rad:()=>planSeite('rad'),po:()=>planSeite('po'),
 gewichte(){
-  return`<main>${zurueck('Meine Gewichte',S.danach?S.danach==='frei'?'liste':'start':'verlauf')}<p class="lead">Tipp an, was du zu Hause hast. Die App schlägt dann nur diese Gewichte vor.</p>
+  return`<main>${zurueck('Meine Gewichte',S.danach?S.danach==='frei'?'liste':S.danach:'verlauf')}<p class="lead">Tipp an, was du zu Hause hast. Die App schlägt dann nur diese Gewichte vor.</p>
   ${['Kettlebell','Kurzhanteln'].map(g=>{const l=[...new Set([...KGS[g],...D.gew[g]])].sort((a,b)=>a-b);return`<h2>${g==='Kettlebell'?'Kettlebells':'Kurzhanteln'}<small>${g==='Kettlebell'?'':'Gewicht je Hantel'}</small></h2><div class="chips">${chips(l,x=>D.gew[g].includes(x),'gew:'+g,kgT)}${b('andere:'+g,ic('plus')+'Anderes','chip mit')}</div>`}).join('')}</main>
   <div class="unten">${b('gewfertig','Fertig','haupt')}</div>`},
 training(){
-  const l=D.lauf,e=E[l.ids[l.i]],titel=l.art==='frei'?'Training':`Rad-Plan, Tag ${l.art}`;
+  const l=D.lauf,e=E[l.ids[l.i]],titel=titelVon(l.art);
   const kopf=`<header class="tkopf">${b('ende',ic('zu'),'rund','aria-label="Training beenden"')}<span>${titel}</span><span>${l.warm?'':`${l.i+1} von ${l.ids.length}`}</span></header>${S.wach?'':!l.warm?'<p class="lead">Der Bildschirm kann von selbst ausgehen.</p>':hinweis('Der Bildschirm kann von selbst ausgehen. Die Zeit läuft trotzdem richtig weiter. Länger an bleibt er mit: Einstellungen, Anzeige &amp; Helligkeit, Automatische Sperre.')}${hinweis(meldung)}`;
   if(l.warm)return`<main class="tr">${kopf}<section class="mitte"><h1>Aufwärmen</h1><p class="riesig" data-t>${uhrT(l.bis-Date.now())}</p><p>Locker auf der Stelle gehen, Hüfte und Schultern kreisen, 10 halbe Kniebeugen.</p><p class="lead">Bei Schmerzen aufhören und abklären lassen.</p>${b('warm','Aufgewärmt, los geht’s','haupt')}</section></main>`;
   const dn=(l.s[e.id]||[]).length;
@@ -115,7 +121,7 @@ verlauf(){
   const w=wochenNr(Date.now()),an=new Set(D.log.filter(l=>wochenNr(l.t)===w).flatMap(l=>[...muskelnVon(l)])),fehlt=MUS.filter(m=>!an.has(m));
   const l=[...D.log].sort((a,b)=>b.t-a.t);
   return`<main><h1>Diese Woche</h1>${hinweis(meldung)}<div class="zwei"><section class="links">${koerper(an)}<p class="lead">${!fehlt.length?'Alle Muskeln trainiert.':fehlt.length===8?'Diese Woche noch nichts trainiert.':`Noch nicht trainiert: ${und(fehlt)}.`}</p></section><section>
-  ${l.length?`<ul class="verl">${l.map(x=>{const d=new Date(x.t);return`<li><time datetime="${d.toISOString()}">${TAGE[d.getDay()].slice(0,2)}<span>${d.getDate()}.${d.getMonth()+1}.</span></time><div><b>${x.art==='frei'?und([...muskelnVon(x)]):`Rad-Plan, Tag ${x.art}`}</b><p>${x.u.map(u=>zeileV(u)).join('<br>')}</p></div></li>`}).join('')}</ul>`:'<p class="lead">Nach deinem ersten Training steht es hier.</p>'}
+  ${l.length?`<ul class="verl">${l.map(x=>{const d=new Date(x.t);return`<li><time datetime="${d.toISOString()}">${TAGE[d.getDay()].slice(0,2)}<span>${d.getDate()}.${d.getMonth()+1}.</span></time><div><b>${x.art==='frei'?und([...muskelnVon(x)]):titelVon(x.art)}</b><p>${x.u.map(u=>zeileV(u)).join('<br>')}</p></div></li>`}).join('')}</ul>`:'<p class="lead">Nach deinem ersten Training steht es hier.</p>'}
   <div class="neben2">${b('gewichte','Meine Gewichte','neben')}${b('sichern','Verlauf sichern','neben')}${b('zurueckholen','Wiederherstellen','neben')}</div><p class="lead">Dein Verlauf liegt nur auf diesem Gerät. Sichere ihn ab und zu als Datei, am iPhone zum Beispiel in iCloud Drive.</p>
   <p class="quelle">Figuren: <a href="https://repdb.co" target="_blank" rel="noopener">Exercise data by RepDB (repdb.co)</a></p></section></div></main>${nav()}`}
 };
@@ -152,7 +158,7 @@ async function wach(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wach();takt();if(S.v!=='training')zeig()}});
 
 function starte(art){
-  const l=art==='frei'?gewaehlt():RAD[art].map(i=>E[i]);
+  const l=art==='frei'?gewaehlt():planUeb(art);
   if(!l.length)return;
   if(l.some(e=>mitGewicht(e)&&!D.gew[e.g].length)){S.danach=art;S.v='gewichte';return}
   S.danach='';
@@ -166,7 +172,7 @@ function beende(){
   for(const x of u){const e=E[x.id],kg=hauptGewicht(x.s);if(st(e,kg)?.slow)x.slow=true;const g=steigern(e,st(e,kg),x.s,D.gew[e.g]||[]);D.st[schluessel(e,kg)]=g.st;if(mitGewicht(e))D.kg[x.id]=g.naechstes;if(g.neu)neu.push([e.n,g.neu])}
   if(u.length)D.log.push({t:l.t,art:l.art,u});
   D.lauf=null;S.halt=0;S.vid=false;S.mus.clear();S.sel.clear();
-  S.erg={rad:l.art!=='frei',n:u.length,s:u.reduce((n,x)=>n+x.s.length,0),neu};S.v=u.length?'fertig':'start';
+  S.erg={rad:PLAENE.rad.tage.includes(l.art),n:u.length,s:u.reduce((n,x)=>n+x.s.length,0),neu};S.v=u.length?'fertig':'start';
 }
 async function sichern(){
   const d=new Date(),name=`training-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
@@ -191,8 +197,8 @@ const A={
   swing:()=>{if(confirm('Klappt das Kreuzheben sauber, mit geradem Rücken und ohne Beschwerden? Dann ist der Swing ab jetzt frei.'))D.swing=true},
   gewichte:()=>{S.danach='';S.v='gewichte'},gew:(g,x)=>{dreh(D.gew[g],+x)},
   andere:g=>{const x=prompt('Welches Gewicht in kg?');if(x===null)return;const n=Math.round(parseFloat(x.replace(',','.'))*100)/100;if(!(n>0&&n<=200))return alert('Bitte eine Zahl zwischen 0,5 und 200 eingeben.');if(!D.gew[g].includes(n))D.gew[g].push(n)},
-  gewfertig:()=>{const a=S.danach;if(!a){S.v='verlauf';return}const f=[...new Set(gewaehlt().filter(e=>mitGewicht(e)&&!D.gew[e.g].length).map(e=>GN[e.g]))];if(f.length)return alert(`Tipp zuerst mindestens ein Gewicht an für: ${und(f)}.`);starte(a)},
-  los:starte,warm:()=>{D.lauf.warm=false;D.lauf.bis=0},weiter:()=>{D.lauf.bis=0},
+  gewfertig:()=>{const a=S.danach;if(a!=='frei'){S.v=a||'verlauf';return}const f=[...new Set(gewaehlt().filter(e=>mitGewicht(e)&&!D.gew[e.g].length).map(e=>GN[e.g]))];if(f.length)return alert(`Tipp zuerst mindestens ein Gewicht an für: ${und(f)}.`);starte(a)},
+  hanteln:()=>{S.danach='po';S.v='gewichte'},los:starte,warm:()=>{D.lauf.warm=false;D.lauf.bis=0},weiter:()=>{D.lauf.bis=0},
   r:x=>{const e=E[D.lauf.ids[D.lauf.i]];if(S.halt)return;S.r=Math.max(1,(S.r??ziel(e,st(e,D.lauf.kg[e.id])))+x*(e.sek?5:1))},
   kg:x=>{const l=D.lauf,e=E[l.ids[l.i]],g=[...new Set([...D.gew[e.g],l.kg[e.id]])].sort((a,b)=>a-b),n=g[g.indexOf(l.kg[e.id])+ +x];if(n){l.kg[e.id]=n;S.r=null}},
   satz:()=>{const l=D.lauf,e=E[l.ids[l.i]],kg=l.kg[e.id],z=ziel(e,st(e,kg));(l.s[e.id]??=[]).push({r:S.r??z,kg,z});Object.assign(S,{r:null,halt:0,vid:false});if(l.s[e.id].length>=e.s){naechste();if(!D.lauf)return}l.bis=Date.now()+(mitGewicht(e)?9e4:6e4)},
@@ -203,7 +209,7 @@ const A={
   sichern,zurueckholen
 };
 // Neue Seiten gleiten herein: weiter von rechts, zurück von links
-const TIEFE={start:0,fortschritt:1,verlauf:2,liste:3,rad:3,gewichte:4,training:5,fertig:6};
+const TIEFE={start:0,fortschritt:1,verlauf:2,liste:3,rad:3,po:3,gewichte:4,training:5,fertig:6};
 const wo=()=>[S.v,D.lauf?.i,!!D.lauf?.bis,D.lauf?.warm].join();
 let letzte=null;
 function gleiten(){

@@ -1,4 +1,4 @@
-const A=require('assert'),L=require('./logik.js'),{UEB,RAD}=require('./daten.js');
+const A=require('assert'),L=require('./logik.js'),{UEB,RAD,ERSATZ}=require('./daten.js');
 const e=id=>UEB.find(x=>x.id===id),ids=UEB.map(x=>x.id);
 const mach=(id,st,n,gew=[],kg=null)=>{let g={st};for(let i=0;i<n;i++){const x=e(id),z=L.ziel(x,g.st);g=L.steigern(x,g.st,Array.from({length:x.s},()=>({r:z,kg,z})),gew)}return g};
 const Z=(id,r)=>L.ziel(e(id),r.st);
@@ -27,8 +27,8 @@ const t=(d)=>new Date(2026,10,d,12).getTime(),kh=d=>({t:t(d),art:'frei',u:[{id:'
 A.ok(!L.swingStand([2,3,9,10,16,17].map(kh)).frei);A.ok(!L.swingStand([2,9,16,23,24].map(kh)).frei);A.ok(L.swingStand([2,3,9,10,16,23].map(kh)).frei);
 A.equal(L.wochenNr(t(8))+1,L.wochenNr(t(9))); // So 8.11. und Mo 9.11.2026
 // Rad-Plan
-const rad=(d,art,n=4)=>({t:t(d),art,u:Array(n)});A.equal(L.radStand([rad(2,'A',1)],t(5)).tag,'A');
-A.deepEqual(L.radStand([],t(5)).tag,'A');A.equal(L.radStand([rad(2,'A')],t(3)).warten,2);A.equal(L.radStand([rad(2,'A')],t(5)).warten,0);A.equal(L.radStand([rad(2,'A')],t(5)).tag,'B');
+const radStand=(l,j)=>L.planStand(l,j,['A','B']),rad=(d,art,n=4)=>({t:t(d),art,u:Array(n)});A.equal(radStand([rad(2,'A',1)],t(5)).tag,'A');
+A.deepEqual(radStand([],t(5)).tag,'A');A.equal(radStand([rad(2,'A')],t(3)).warten,2);A.equal(radStand([rad(2,'A')],t(5)).warten,0);A.equal(radStand([rad(2,'A')],t(5)).tag,'B');
 // Wochenziel: Mo 2.11. bis So 8.11.2026
 A.equal(L.radWoche([rad(1,'A'),rad(2,'A'),rad(5,'B')],t(8)),2);A.equal(L.radWoche([rad(2,'A'),rad(2,'B')],t(3)),1);
 A.equal(L.radWoche([rad(2,'A',1),{...rad(3,'A'),art:'frei'}],t(4)),0);A.equal(L.radWoche([rad(5,'A')],t(9)),0);
@@ -44,6 +44,12 @@ A.equal(require('fs').readFileSync(__dirname+'/sw.js','utf8'),require('./sw-baue
 const voll={...L.LEER(),log:[kh(2)],st:{'goblet-squat|12':L.frisch(),plank:L.frisch()},kg:{'goblet-squat':12}};
 A.deepEqual(L.pruefen(JSON.parse(JSON.stringify(voll)),ids),voll);
 for(const x of [null,{},[],{...voll,log:[{t:'<img>',art:'A',u:[]}]},{...voll,st:{fremd:L.frisch()}},{...voll,gew:{}},{...voll,kg:{'goblet-squat':'x'}},{...voll,lauf:{t:1}}])A.equal(L.pruefen(x,ids),null);
-for(const l of Object.values(RAD))for(const i of l)A.equal(e(i).g,'ohne');
+// Jede Übung gibt es nur einmal, jede Figur liegt da, jeder Plan geht auch ohne Geräte
+A.equal(new Set(ids).size,ids.length);for(const x of UEB)for(const b of x.b)A.ok(require('fs').existsSync(__dirname+'/'+b),b);
+for(const l of Object.values(RAD))for(const i of l)A.equal(e(ERSATZ[i]||i).g,'ohne');
+// Die Pläne zählen getrennt, das Wochenziel zählt nur Rad-Tage
+const po=(j,...l)=>L.planStand(l,t(j),['PA','PB']);A.equal(po(5,rad(2,'A')).tag,'PA');A.equal(po(5,rad(2,'PA')).tag,'PB');A.equal(po(6,rad(2,'PA'),rad(5,'PB')).tag,'PA');A.equal(po(6,rad(5,'PB')).warten,2);
+A.equal(radStand([rad(2,'A'),rad(4,'PA')],t(5)).warten,0);A.equal(L.radWoche([rad(2,'PA'),rad(4,'A')],t(5)),1);
+A.ok(L.pruefen({...voll,log:[{...kh(2),art:'PB'}]},ids));A.equal(L.pruefen({...voll,log:[{...kh(2),art:'C'}]},ids),null);
 A.deepEqual(RAD.A.map(i=>e(i).n),['Kniebeuge','Beckenheben','Step-up','Dead Bug']);
 console.log('Alle Prüfungen bestanden');
