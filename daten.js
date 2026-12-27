@@ -36,4 +36,16 @@ const RAD={"A": ["bodyweight-squat", "glute-bridge", "step-ups", "dead-bug"], "B
 "PA": ["dumbbell-hip-thrust", "bodyweight-reverse-lunge", "side-lying-hip-abduction", "dead-bug"], "PB": ["db-sumo-squat", "single-leg-glute-bridge", "glute-kickback", "plank"]};
 // Ohne Kurzhanteln nimmt der Plan diese Übungen
 const ERSATZ={"dumbbell-hip-thrust": "glute-bridge", "db-sumo-squat": "bodyweight-squat"};
-if(typeof module!=="undefined")module.exports={UEB,RAD,ERSATZ};
+// Dehnen: t = Sekunden, seite = links und rechts, abw = Abweichung im Video, figur = Abweichung der Figur
+const DEHN={
+wade:{n:'Wade',b:'standing-calf-stretch',t:30,seite:true,yt:'GKO-pb2t11g',a:'Großer Schritt, das hintere Bein gestreckt, die Ferse bleibt am Boden. Das vordere Knie beugen, bis es in der hinteren Wade zieht. An der Wand abstützen geht auch.',abw:'',figur:'Achtung: Die Figur hebt hinten die Ferse. Bei dir bleibt sie am Boden.'},
+vorne:{n:'Oberschenkel vorne',b:'lying-quad-stretch',t:30,seite:true,yt:'Uymmti7AuRQ',a:'Auf die Seite legen, den oberen Fuß fassen und die Ferse sanft zum Po ziehen. Die Knie bleiben nah beisammen.',abw:''},
+hinten:{n:'Oberschenkel hinten',b:'wall-hamstring-stretch',t:30,seite:true,yt:'71UcepBmUHs',a:'Auf dem Rücken in einem Türrahmen liegen. Ein Bein liegt am Boden, das andere lehnt an der Wand, so gestreckt, wie es angenehm ist.',abw:'Im Video hält ein Band das Bein. An der Wand geht es leichter.'},
+huefte:{n:'Hüfte vorne',b:'kneeling-hip-flexor-stretch',t:30,seite:true,yt:'8Ir6euHSaJs',a:'Ein Knie am Boden, der andere Fuß vorne. Oberkörper aufrecht, Po anspannen und das Becken nach vorne schieben, ohne Hohlkreuz.',abw:''},
+brust:{n:'Brust',b:'doorway-chest-stretch',t:30,seite:false,yt:'xLg4stqpHRw',a:'Aufrecht stehen, die Arme seitlich auf Schulterhöhe anwinkeln. Die Ellbogen nach hinten ziehen, bis es vorne in der Brust zieht.',abw:'Im Video wird jede Seite einzeln an der Wand gedehnt. Beides ist gut.'},
+katze:{n:'Katze und Kuh',b:'cat-cow',t:45,seite:false,yt:'c0Xm1PkNIAc',a:'Vierfüßlerstand. Beim Ausatmen den Rücken rund machen, beim Einatmen den Bauch sinken lassen und nach vorne schauen. Langsam wechseln.',abw:'',figur:'Die Figur zeigt nur den Anfang. Die Bewegung siehst du im Video.'},
+knie:{n:'Knie zur Brust',b:'knee-to-chest-stretch',t:30,seite:true,yt:'iurfgOSnmBY',a:'Auf dem Rücken liegen, ein Knie mit beiden Händen sanft zur Brust ziehen. Das andere Bein bleibt locker liegen.',abw:''},
+drehen:{n:'Drehung im Liegen',b:'supine-spinal-twist',t:30,seite:true,yt:'XaBSlly3KdM',a:'Auf dem Rücken liegen, ein Knie anwinkeln und langsam zur anderen Seite sinken lassen. Arme ausbreiten, die Schultern bleiben am Boden.',abw:''},
+kind:{n:'Kindhaltung',b:'childs-pose',t:45,seite:false,yt:'HzsaXwNXjCs',a:'Knien, den Po Richtung Fersen setzen und den Oberkörper nach vorne ablegen. Arme lang nach vorne, ruhig atmen.',abw:''}};
+const ABLAUF={nach:{n:'Nach dem Training',l:['wade','vorne','hinten','huefte','brust']},ruecken:{n:'Für den unteren Rücken',l:['katze','knie','drehen','huefte','kind']}};
+if(typeof module!=="undefined")module.exports={UEB,RAD,ERSATZ,DEHN,ABLAUF};

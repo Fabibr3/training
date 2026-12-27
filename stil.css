@@ -1,5 +1,5 @@
-:root{color-scheme:light dark;--bg:#fff;--fl:#eff6f2;--t:#10231b;--t2:#4b6156;--li:#cfe0d7;--ak:#0b7350;--at:#fff;--tb:#ffd9cc;--tt:#8a2b0b;--hb:#ffe9df;--ht:#6f2408;--ha:#d7e5dd;--mu:#afc9bb;--mk:#e5502a;--mt:#1d0a03;--r:18px}
-@media(prefers-color-scheme:dark){:root{--bg:#0b1511;--fl:#15231c;--t:#ecf6f0;--t2:#a3bbae;--li:#28392f;--ak:#4fd3a0;--at:#04231a;--tb:#5a2413;--tt:#ffcdbb;--hb:#43200f;--ht:#ffd6c4;--ha:#22342b;--mu:#3f5a4c;--mk:#ff7a52}}
+:root{color-scheme:light dark;--bg:#fff;--fl:#eff6f2;--t:#10231b;--t2:#4b6156;--li:#cfe0d7;--ak:#0b7350;--at:#fff;--tb:#ffd9cc;--tt:#8a2b0b;--hb:#ffe9df;--ht:#6f2408;--mk:#e5502a;--mt:#1d0a03;--r:18px}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1511;--fl:#15231c;--t:#ecf6f0;--t2:#a3bbae;--li:#28392f;--ak:#4fd3a0;--at:#04231a;--tb:#5a2413;--tt:#ffcdbb;--hb:#43200f;--ht:#ffd6c4;--mk:#ff7a52}}
 *{box-sizing:border-box}
 html{overflow-x:clip;-webkit-text-size-adjust:100%;scrollbar-color:var(--li) transparent}
 body{margin:0;font:400 17px/1.45 Figtree,system-ui,sans-serif;color:var(--t);background:var(--bg);-webkit-font-smoothing:antialiased}
@@ -16,16 +16,17 @@ main:has(~.unten){padding-bottom:calc(180px + env(safe-area-inset-bottom))}
 main.tr{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 .ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-.koerper{display:flex;justify-content:center;gap:16px;margin:0 0 14px}
-.koerper figure{margin:0;width:min(36vw,14vh)}.koerper svg{width:100%;display:block}
-.koerper figcaption{text-align:center;color:var(--t2);font-size:14px}
-.haut{fill:var(--ha)}.mus{fill:var(--mu);stroke:var(--bg);stroke-width:1.5;transition:fill .2s}
+.koerper{display:flex;justify-content:center;gap:6px;margin:0 0 14px}
+.koerper figure{margin:0;width:min(44vw,19vh);min-width:128px}.koerper svg{width:100%;display:block}
+.koerper figcaption{text-align:center;font-size:16px;font-weight:700;margin:0 0 4px}
+.mus{fill:transparent;opacity:.85;mix-blend-mode:multiply;transition:fill .2s}
 .mus[data-a]{cursor:pointer;-webkit-tap-highlight-color:transparent}.mus.an{fill:var(--mk)}
 .muskeln{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.muskel{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:46px;padding:6px 14px;border-radius:16px;background:var(--fl)}
+.muskel{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:46px;padding:6px 11px;border-radius:16px;background:var(--fl)}
 .muskel small{font-size:14px;text-align:right}.muskel[aria-pressed=true]{background:var(--mk);color:var(--mt)}.muskel[aria-pressed=true] small{color:inherit}
 .radk{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:13px 16px;border:2px solid var(--ak);border-radius:var(--r)}
-.radk .tx{flex:1}.radk b,.radk small{display:block}.radk .ic{color:var(--ak)}
+.dran{margin:0 0 12px;background:var(--fl);border-color:var(--li)}.dran[aria-pressed=true]{border-color:var(--ak)}.dzeit{text-align:center;margin-top:12px}
+.radk .tx{flex:1}.radk b,.radk small{display:block}.radk>.ic{color:var(--ak)}
 
 .fig{position:relative;aspect-ratio:1;background:#def0fb;overflow:hidden;border-radius:var(--r)}
 .fig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
@@ -64,7 +65,7 @@ main.tr{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 .tkopf h1{flex:1;margin:0}.tkopf span:last-child{min-width:48px;text-align:right;font-variant-numeric:tabular-nums}
 .riesig{font-size:80px;line-height:1;font-weight:780;letter-spacing:-.03em;margin:0;font-variant-numeric:tabular-nums}
 .bild{position:relative}.bild>.fig{aspect-ratio:auto;height:34vh}
-.bild .koerper{position:absolute;right:8px;top:8px;width:80px;margin:0;gap:2px;padding:6px;border-radius:12px;background:var(--bg)}.bild figcaption{display:none}.bild .koerper figure{flex:1}
+.bild .koerper{position:absolute;right:8px;top:8px;width:80px;margin:0;gap:2px;padding:6px;border-radius:12px;background:var(--bg)}.bild figcaption{display:none}.bild .koerper figure{flex:1;min-width:0;width:auto}
 .tun{padding-top:16px}.tun h1{margin-bottom:2px}.satz{color:var(--t2);margin:0}
 .zahl{display:flex;align-items:center;justify-content:space-between;margin-top:10px}.einh{text-align:center;font-size:18px;margin:2px 0 14px}
 .kg{display:flex;align-items:center;gap:10px;margin:0 0 14px}.kg span{flex:1}.kg strong{min-width:76px;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}
@@ -75,7 +76,7 @@ main.tr{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 .verl li{display:flex;gap:16px;padding:16px 0;border-bottom:1px solid var(--li)}
 .verl time{width:52px;flex:none;font-weight:700}.verl time span{display:block;font-weight:400;font-size:15px;color:var(--t2)}.verl p{color:var(--t2);margin:4px 0 0}
 .quelle{margin:10px 0;font-size:15px;color:var(--t2)}.quelle a{color:inherit;display:inline-block;padding:6px 0}
-@media(max-width:859px){.spalten:has(.kg) .bild>.fig{height:clamp(130px,100svh - 610px,34vh)}.spalten:has(.kg) .bild .koerper{width:64px}.tun>.haupt{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:1;box-shadow:0 4px 0 8px var(--bg)}}
+@media(max-width:859px){.spalten:has(.kg) .bild>.fig{height:clamp(130px,100svh - 610px,34vh)}.spalten:has(.kg) .bild .koerper{width:64px}.spalten:has(.dzeit) .bild>.fig{height:26vh}.tun>.haupt{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:1;box-shadow:0 4px 0 8px var(--bg)}}
 .ziel{display:inline-flex;align-items:center;gap:8px;margin-top:4px;font-size:15px;font-weight:600}.punkte{display:inline-flex;gap:4px}
 .punkte i{width:12px;height:12px;border-radius:50%;border:2px solid var(--ak)}.punkte .an{background:var(--ak)}
 main.vor{animation:gleiten .28s cubic-bezier(.2,.8,.2,1)}main.zurueck{--von:-36px;animation:gleiten .28s cubic-bezier(.2,.8,.2,1)}
@@ -84,10 +85,10 @@ main.vor{animation:gleiten .28s cubic-bezier(.2,.8,.2,1)}main.zurueck{--von:-36p
 .startbild{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#0b7350;pointer-events:none;animation:startbild .35s ease-out .6s forwards}
 @keyframes startbild{to{opacity:0;visibility:hidden}}
 .plus{flex:none;max-width:84px;text-align:right;font-weight:700;color:var(--ak)}.wert{display:inline-block}.grau{font-weight:400;font-size:15px;color:var(--t2)}
-@media(hover:hover){.haupt:hover:not(:disabled){filter:brightness(1.08)}.neben:hover,.chip:hover,.radk:hover{border-color:var(--ak)}.muskel:hover:not([aria-pressed=true]),button.zeile:hover{background:color-mix(in srgb,var(--ak) 12%,var(--fl))}.mus[data-a]:hover:not(.an){fill:color-mix(in srgb,var(--mk) 45%,var(--mu))}}
+@media(hover:hover){.haupt:hover:not(:disabled){filter:brightness(1.08)}.neben:hover,.chip:hover,.radk:hover{border-color:var(--ak)}.muskel:hover:not([aria-pressed=true]),button.zeile:hover{background:color-mix(in srgb,var(--ak) 12%,var(--fl))}.mus[data-a]:hover:not(.an){fill:color-mix(in srgb,var(--mk) 35%,transparent)}}
 @media(min-width:860px){
  main{padding-top:36px}h1{font-size:32px}
- .zwei{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}.links{position:sticky;top:30px}.links .koerper figure{width:min(100%,27vh)}
+ .zwei{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}.links{position:sticky;top:30px}.links .koerper figure{width:min(48%,34vh)}
  .spalten{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}.tun{padding:0}.bild>.fig{height:64vh}.bild .koerper{width:104px}
  main:not(:has(.zwei,.spalten)){max-width:720px}
 }

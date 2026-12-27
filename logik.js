@@ -49,6 +49,9 @@ const radWoche=(log,jetzt)=>new Set(log.filter(l=>PLAENE.rad.tage.includes(l.art
 // Was gut zusammenpasst: zuerst der Muskel, der bei denselben Übungen ohnehin mithilft, sonst einer, der noch frisch ist
 const PASST={Beine:['Po','Rumpf'],Po:['Beine','Rumpf'],Brust:['Trizeps','Schultern'],Rücken:['Bizeps','Rumpf'],Schultern:['Trizeps','Rumpf'],Bizeps:['Rücken','Trizeps'],Trizeps:['Brust','Schultern'],Rumpf:['Po','Schultern']};
 const empfehlung=(m,geht)=>PASST[m].find(geht);
+// Als Nächstes dran: der Muskel, der am längsten nicht dran war. Heute und gestern Trainiertes macht Pause.
+// muskeln: [{m,t,geht}], t = letztes Training oder 0, geht = es gibt Übungen für die gewählten Geräte (kommt zuerst). Bei Gleichstand gilt die Reihenfolge der Liste.
+const naechster=(muskeln,jetzt)=>muskeln.some(x=>x.t)?muskeln.filter(x=>!x.t||tagNr(jetzt)-tagNr(x.t)>1).reduce((a,x)=>!a||(!!x.geht===!!a.geht?tagNr(x.t)<tagNr(a.t):x.geht)?x:a,null):null;
 // Erstes und letztes Training je Übung. Es zählt der beste Satz mit dem Gewicht, das an dem Tag am öftesten dran war.
 function fortschritt(log){
   const o={};
@@ -75,4 +78,4 @@ function pruefen(o,ids){
     return{v:1,log:o.log,st:o.st,kg:o.kg,gew:o.gew,ger:o.ger,swing:o.swing,lauf:l||null};
   }catch{return null}
 }
-if(typeof module!=='undefined')module.exports={GER,LEER,frisch,schluessel,tagNr,wochenNr,ziel,steigern,swingStand,planStand,PLAENE,planVon,radWoche,RADZIEL,fortschritt,PASST,empfehlung,pruefen,mitGewicht};
+if(typeof module!=='undefined')module.exports={GER,LEER,frisch,schluessel,tagNr,wochenNr,ziel,steigern,swingStand,planStand,PLAENE,planVon,radWoche,RADZIEL,fortschritt,PASST,empfehlung,naechster,pruefen,mitGewicht};

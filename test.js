@@ -1,4 +1,4 @@
-const A=require('assert'),L=require('./logik.js'),{UEB,RAD,ERSATZ}=require('./daten.js');
+const A=require('assert'),L=require('./logik.js'),{UEB,RAD,ERSATZ,DEHN,ABLAUF}=require('./daten.js');
 const e=id=>UEB.find(x=>x.id===id),ids=UEB.map(x=>x.id);
 const mach=(id,st,n,gew=[],kg=null)=>{let g={st};for(let i=0;i<n;i++){const x=e(id),z=L.ziel(x,g.st);g=L.steigern(x,g.st,Array.from({length:x.s},()=>({r:z,kg,z})),gew)}return g};
 const Z=(id,r)=>L.ziel(e(id),r.st);
@@ -36,6 +36,14 @@ A.equal(L.radWoche([rad(2,'A',1),{...rad(3,'A'),art:'frei'}],t(4)),0);A.equal(L.
 const mus=[...new Set(UEB.map(x=>x.m))];A.deepEqual(Object.keys(L.PASST).sort(),[...mus].sort());
 for(const m of mus)A.ok(L.PASST[m].length===2&&L.PASST[m].every(x=>x!==m&&mus.includes(x)));
 A.equal(L.empfehlung('Bizeps',()=>true),'Rücken');A.equal(L.empfehlung('Bizeps',m=>m!=='Rücken'),'Trizeps');A.equal(L.empfehlung('Bizeps',()=>false),undefined);
+// Als Nächstes dran: nie Trainiertes zuerst, sonst das Älteste, heute und gestern macht Pause, vor dem ersten Training nichts
+const nd=(...l)=>L.naechster(l.map(([m,d])=>({m,t:d&&t(d)})),t(20))?.m;
+A.equal(nd(['a',0],['b',0]),undefined);A.equal(nd(['a',20],['b',0],['c',0]),'b');A.equal(nd(['a',15],['b',12],['c',19]),'b');A.equal(nd(['a',20],['b',19]),undefined);A.equal(nd(['a',18],['b',20]),'a');
+A.equal(L.naechster([{m:'a',t:0,geht:false},{m:'b',t:t(5),geht:true},{m:'c',t:t(20),geht:true}],t(20)).m,'b');A.equal(L.naechster([{m:'a',t:0,geht:false},{m:'c',t:t(20),geht:true}],t(20)).m,'a');
+// Dehnen: jede Übung hat Figur, Video und Text, und die Körperzeichnung kennt alle Muskeln
+for(const[k,x]of Object.entries(DEHN)){A.ok(require('fs').existsSync(`${__dirname}/bilder/${x.b}.webp`),k);A.ok(/^[\w-]{11}$/.test(x.yt)&&x.a&&x.t>0,k)}
+for(const x of Object.values(ABLAUF))for(const i of x.l)A.ok(DEHN[i],i);
+{const{T}=require('./koerper.js');A.deepEqual([...new Set(Object.values(T).flatMap(Object.keys))].sort(),[...mus].sort());for(const v of['vorne','hinten'])A.ok(require('fs').existsSync(`${__dirname}/bilder/koerper-${v}.webp`))}
 // Fortschritt: erstes gegen letztes Training
 const tr=(d,id,saetze,slow)=>({t:t(d),art:'frei',u:[{id,s:saetze.map(([r,kg=null])=>({r,kg,z:r})),...(slow?{slow}:{})}]}),fo=(...l)=>L.fortschritt(l)[0];
 A.equal(fo(tr(1,'x',[[12],[10]])).wie,'neu');
