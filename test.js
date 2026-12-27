@@ -32,6 +32,10 @@ A.deepEqual(radStand([],t(5)).tag,'A');A.equal(radStand([rad(2,'A')],t(3)).warte
 // Wochenziel: Mo 2.11. bis So 8.11.2026
 A.equal(L.radWoche([rad(1,'A'),rad(2,'A'),rad(5,'B')],t(8)),2);A.equal(L.radWoche([rad(2,'A'),rad(2,'B')],t(3)),1);
 A.equal(L.radWoche([rad(2,'A',1),{...rad(3,'A'),art:'frei'}],t(4)),0);A.equal(L.radWoche([rad(5,'A')],t(9)),0);
+// Empfehlung: jeder Muskel hat eine, nie sich selbst; ist der erste nicht möglich, kommt der zweite, sonst keiner
+const mus=[...new Set(UEB.map(x=>x.m))];A.deepEqual(Object.keys(L.PASST).sort(),[...mus].sort());
+for(const m of mus)A.ok(L.PASST[m].length===2&&L.PASST[m].every(x=>x!==m&&mus.includes(x)));
+A.equal(L.empfehlung('Bizeps',()=>true),'Rücken');A.equal(L.empfehlung('Bizeps',m=>m!=='Rücken'),'Trizeps');A.equal(L.empfehlung('Bizeps',()=>false),undefined);
 // Fortschritt: erstes gegen letztes Training
 const tr=(d,id,saetze,slow)=>({t:t(d),art:'frei',u:[{id,s:saetze.map(([r,kg=null])=>({r,kg,z:r})),...(slow?{slow}:{})}]}),fo=(...l)=>L.fortschritt(l)[0];
 A.equal(fo(tr(1,'x',[[12],[10]])).wie,'neu');

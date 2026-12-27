@@ -46,6 +46,9 @@ function planStand(log,jetzt,tage){
 // Wochenziel: zwei Rad-Tage von Montag bis Sonntag. Wie oben zählt ein Tag ab zwei Übungen.
 const RADZIEL=2;
 const radWoche=(log,jetzt)=>new Set(log.filter(l=>PLAENE.rad.tage.includes(l.art)&&l.u.length>1&&wochenNr(l.t)===wochenNr(jetzt)).map(l=>tagNr(l.t))).size;
+// Was gut zusammenpasst: zuerst der Muskel, der bei denselben Übungen ohnehin mithilft, sonst einer, der noch frisch ist
+const PASST={Beine:['Po','Rumpf'],Po:['Beine','Rumpf'],Brust:['Trizeps','Schultern'],Rücken:['Bizeps','Rumpf'],Schultern:['Trizeps','Rumpf'],Bizeps:['Rücken','Trizeps'],Trizeps:['Brust','Schultern'],Rumpf:['Po','Schultern']};
+const empfehlung=(m,geht)=>PASST[m].find(geht);
 // Erstes und letztes Training je Übung. Es zählt der beste Satz mit dem Gewicht, das an dem Tag am öftesten dran war.
 function fortschritt(log){
   const o={};
@@ -72,4 +75,4 @@ function pruefen(o,ids){
     return{v:1,log:o.log,st:o.st,kg:o.kg,gew:o.gew,ger:o.ger,swing:o.swing,lauf:l||null};
   }catch{return null}
 }
-if(typeof module!=='undefined')module.exports={GER,LEER,frisch,schluessel,tagNr,wochenNr,ziel,steigern,swingStand,planStand,PLAENE,planVon,radWoche,RADZIEL,fortschritt,pruefen,mitGewicht};
+if(typeof module!=='undefined')module.exports={GER,LEER,frisch,schluessel,tagNr,wochenNr,ziel,steigern,swingStand,planStand,PLAENE,planVon,radWoche,RADZIEL,fortschritt,PASST,empfehlung,pruefen,mitGewicht};

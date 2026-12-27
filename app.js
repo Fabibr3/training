@@ -74,6 +74,8 @@ function planSeite(v){
   return`<main>${zurueck(titelVon(p.tag))}${p.warten?hinweis(`Zwischen zwei Tagen dieses Plans liegen zwei Tage Pause. Am ${morgenTag(p.warten)} geht es weiter.`):hinweis(gesternText(new Set(l.map(e=>e.m))))}${hinweis(fahrtText)}<div class="karte abst">${l.map(e=>zeile(e)).join('')}</div>${tausch&&!mitHantel()?`<p class="lead abst">Hast du Kurzhanteln? Dann wird der Plan wirksamer.</p>${b('hanteln','Kurzhanteln eintragen','neben')}`:''}</main>
   <div class="unten">${b('los:'+p.tag,`${p.warten?'Trotzdem starten':'Starten'}, ca. ${minuten(l)} Min.`,'haupt')}</div>`;
 }
+// Vorschlag für den zweiten Muskel: nicht heute oder gestern trainiert, und es gibt eine Übung mit den gewählten Geräten
+const dazu=()=>{if(S.mus.size!==1)return'';const m=empfehlung([...S.mus][0],x=>gibt(x).length&&!(zuletzt(x)&&vorTagen(zuletzt(x))<=1));return m?b('mus:'+m,`${ic('plus')}<span>Passt gut dazu: <b>${m}</b></span>`,'neben breit dazu'):''};
 const fahrtText='Morgen eine harte Radfahrt? Dann lass Beine und Po heute aus.';
 
 const R={
@@ -81,7 +83,7 @@ start(){
   return`<main><h1>Was trainierst du?</h1><p class="lead">Du kannst auch mehrere Muskeln kombinieren.</p>${hinweis(meldung)}<div class="zwei"><section class="links">${koerper(S.mus,true)}</section><section>
   <div class="muskeln">${MUS.map(m=>b('mus:'+m,`<b>${m}</b><small>${wann(zuletzt(m))}</small>`,'muskel',`aria-pressed="${S.mus.has(m)}"`)).join('')}</div>
   ${planKarte('rad',wochenziel())}${planKarte('po')}</section></div></main>
-  ${S.mus.size?`<div class="unten">${b('v:liste',`Weiter mit ${S.mus.size>2?S.mus.size+' Muskeln':und([...S.mus])}`,'haupt')}</div>`:''}${nav()}`},
+  ${S.mus.size?`<div class="unten">${dazu()}${b('v:liste',`Weiter mit ${S.mus.size>2?S.mus.size+' Muskeln':und([...S.mus])}`,'haupt')}</div>`:''}${nav()}`},
 liste(){
   vorwahl();
   const n=gewaehlt(),ms=MUS.filter(m=>S.mus.has(m));

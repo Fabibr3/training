@@ -54,6 +54,7 @@ main.tr{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 .hinweis{margin:12px 0;padding:11px 14px;background:var(--hb);color:var(--ht);border-radius:14px;font-size:16px}
 .unten{position:fixed;inset:auto 0 0;padding:12px 18px calc(14px + env(safe-area-inset-bottom));background:var(--bg);z-index:3}
 .unten .haupt{max-width:520px;margin:auto}
+.dazu{max-width:520px;margin:0 auto 10px;border-color:var(--ak);background:var(--fl)}main:has(~.unten .dazu){padding-bottom:calc(240px + env(safe-area-inset-bottom))}
 .unten:has(+.nav){bottom:calc(66px + env(safe-area-inset-bottom));padding-bottom:12px}
 .nav{position:fixed;inset:auto 0 0;display:flex;background:var(--fl);border-top:1px solid var(--li);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:4}
 .nav button{flex:1;display:grid;justify-items:center;gap:2px;height:53px;align-content:center;font-size:13px;font-weight:600;color:var(--t2);border-radius:12px}
