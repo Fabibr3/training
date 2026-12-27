@@ -40,6 +40,9 @@ function radStand(log,jetzt){
   const fertig=l.u.length>1; // nach nur einer Übung bleibt derselbe Tag dran
   return{tag:fertig?(l.art==='A'?'B':'A'):l.art,warten:Math.max(0,3-(tagNr(jetzt)-tagNr(l.t))),zuletzt:l};
 }
+// Wochenziel: zwei Rad-Tage von Montag bis Sonntag. Wie oben zählt ein Tag ab zwei Übungen.
+const RADZIEL=2;
+const radWoche=(log,jetzt)=>new Set(log.filter(l=>l.art!=='frei'&&l.u.length>1&&wochenNr(l.t)===wochenNr(jetzt)).map(l=>tagNr(l.t))).size;
 // Prüft gespeicherte oder wiederhergestellte Daten. Gibt null zurück, wenn etwas nicht stimmt.
 function pruefen(o,ids){
   const zahl=(x,max)=>typeof x==='number'&&isFinite(x)&&x>=0&&x<=max, kg=x=>x===null||(zahl(x,500)&&x>0), id=x=>ids.includes(x);
@@ -55,4 +58,4 @@ function pruefen(o,ids){
     return{v:1,log:o.log,st:o.st,kg:o.kg,gew:o.gew,ger:o.ger,swing:o.swing,lauf:l||null};
   }catch{return null}
 }
-if(typeof module!=='undefined')module.exports={GER,LEER,frisch,schluessel,tagNr,wochenNr,ziel,steigern,swingStand,radStand,pruefen,mitGewicht};
+if(typeof module!=='undefined')module.exports={GER,LEER,frisch,schluessel,tagNr,wochenNr,ziel,steigern,swingStand,radStand,radWoche,RADZIEL,pruefen,mitGewicht};

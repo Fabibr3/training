@@ -49,6 +49,8 @@ function vorwahl(){ // die beste Übung je Muskel ist schon angehakt
   S.mus.forEach(m=>{const l=gibt(m).filter(e=>!gesperrt(e));if(l.length&&!l.some(e=>S.sel.has(e.id)))S.sel.add(l[0].id)});
 }
 
+const wochenziel=()=>{const n=radWoche(D.log,Date.now());return`<span class="ziel"><span class="punkte" aria-hidden="true">${Array.from({length:RADZIEL},(_,i)=>`<i class="${i<n?'an':''}"></i>`).join('')}</span>${n>=RADZIEL?'Wochenziel geschafft':`${n} von ${RADZIEL} Rad-Tagen diese Woche`}</span>`};
+
 /* Bildschirme */
 const nav=()=>`<nav class="nav" aria-label="Bereiche">${[['start','koerper','Training'],['verlauf','verlauf','Verlauf']].map(([v,i,t])=>b('v:'+v,ic(i)+`<span>${t}</span>`,'',S.v===v?'aria-current="page"':'')).join('')}</nav>`;
 const zurueck=(t,ziel='start')=>`<header class="tkopf">${b('v:'+ziel,ic('back'),'rund','aria-label="Zurück"')}<h1>${t}</h1></header>`;
@@ -67,9 +69,9 @@ const fahrtText='Morgen eine harte Radfahrt? Dann lass Beine und Po heute aus.';
 const R={
 start(){
   const r=radStand(D.log,Date.now());
-  return`<main><h1>Was trainierst du?</h1>${hinweis(meldung)}<div class="zwei"><section class="links">${koerper(S.mus,true)}</section><section>
+  return`<main><h1>Was trainierst du?</h1><p class="lead">Du kannst auch mehrere Muskeln kombinieren.</p>${hinweis(meldung)}<div class="zwei"><section class="links">${koerper(S.mus,true)}</section><section>
   <div class="muskeln">${MUS.map(m=>b('mus:'+m,`<b>${m}</b><small>${wann(zuletzt(m))}</small>`,'muskel',`aria-pressed="${S.mus.has(m)}"`)).join('')}</div>
-  ${b('v:rad',`<span class="tx"><b>Rad-Plan, Tag ${r.tag}</b><small>${r.warten?`Pause bis ${TAGE[(new Date().getDay()+r.warten)%7]}`:'Fertig zusammengestellt, ohne Geräte'}</small></span>${ic('pfeil')}`,'radk')}</section></div></main>
+  ${b('v:rad',`<span class="tx"><b>Rad-Plan, Tag ${r.tag}</b><small>${r.warten?`Pause bis ${TAGE[(new Date().getDay()+r.warten)%7]}`:'Fertig zusammengestellt, ohne Geräte'}</small>${wochenziel()}</span>${ic('pfeil')}`,'radk')}</section></div></main>
   ${S.mus.size?`<div class="unten">${b('v:liste',`Weiter mit ${S.mus.size>2?S.mus.size+' Muskeln':und([...S.mus])}`,'haupt')}</div>`:''}${nav()}`},
 liste(){
   vorwahl();
@@ -104,7 +106,7 @@ training(){
   ${S.tip?`<div class="anl"><p>${e.a}</p><p><b>Häufige Fehler:</b> ${e.f}</p></div>`:''}${b('aus','Übung auslassen','link')}</div></div></main>`},
 fertig(){
   const x=S.erg;
-  return`<main class="tr"><section class="mitte"><h1>Geschafft!</h1><p>${x.n} ${x.n===1?'Übung':'Übungen'}, ${x.s} ${x.s===1?'Satz':'Sätze'}. Alles ist gespeichert.</p>${hinweis(meldung)}${x.neu.length?`<h2>Nächstes Mal</h2><ul class="neu">${x.neu.map(([n,t])=>`<li><b>${n}</b>${t}</li>`).join('')}</ul>`:''}${b('v:start','Fertig','haupt')}</section></main>`},
+  return`<main class="tr"><section class="mitte"><h1>Geschafft!</h1><p>${x.n} ${x.n===1?'Übung':'Übungen'}, ${x.s} ${x.s===1?'Satz':'Sätze'}. Alles ist gespeichert.</p>${x.rad?`<p>${wochenziel()}</p>`:''}${hinweis(meldung)}${x.neu.length?`<h2>Nächstes Mal</h2><ul class="neu">${x.neu.map(([n,t])=>`<li><b>${n}</b>${t}</li>`).join('')}</ul>`:''}${b('v:start','Fertig','haupt')}</section></main>`},
 verlauf(){
   const w=wochenNr(Date.now()),an=new Set(D.log.filter(l=>wochenNr(l.t)===w).flatMap(l=>[...muskelnVon(l)])),fehlt=MUS.filter(m=>!an.has(m));
   const l=[...D.log].sort((a,b)=>b.t-a.t);
@@ -153,7 +155,7 @@ function beende(){
   for(const x of u){const e=E[x.id],kg=hauptGewicht(x.s),g=steigern(e,st(e,kg),x.s,D.gew[e.g]||[]);D.st[schluessel(e,kg)]=g.st;if(mitGewicht(e))D.kg[x.id]=g.naechstes;if(g.neu)neu.push([e.n,g.neu])}
   if(u.length)D.log.push({t:l.t,art:l.art,u});
   D.lauf=null;S.halt=0;S.vid=false;S.mus.clear();S.sel.clear();
-  S.erg={n:u.length,s:u.reduce((n,x)=>n+x.s.length,0),neu};S.v=u.length?'fertig':'start';
+  S.erg={rad:l.art!=='frei',n:u.length,s:u.reduce((n,x)=>n+x.s.length,0),neu};S.v=u.length?'fertig':'start';
 }
 async function sichern(){
   const d=new Date(),name=`training-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
@@ -189,17 +191,27 @@ const A={
   ende:()=>{const n=Object.values(D.lauf.s).some(s=>s.length);if(confirm(n?'Training beenden? Was du geschafft hast, wird gespeichert.':'Training abbrechen?'))beende()},
   sichern,zurueckholen
 };
+// Neue Seiten gleiten herein: weiter von rechts, zurück von links
+const TIEFE={start:0,verlauf:1,liste:2,rad:2,gewichte:3,training:4,fertig:5};
+const wo=()=>[S.v,D.lauf?.i,!!D.lauf?.bis,D.lauf?.warm].join();
+let letzte=null;
+function gleiten(){
+  const jetzt=wo(),alt=letzte;letzte={wo:jetzt,v:S.v};
+  if(!alt||alt.wo===jetzt)return;
+  root.querySelector('main').classList.add(TIEFE[S.v]<TIEFE[alt.v]?'zurueck':'vor');
+}
 function zeig(oben){
   const f=document.activeElement?.dataset?.a,y=scrollY;
   const video=S.v==='training'&&S.vid&&!D.lauf.bis&&root.querySelector(`.vid iframe[src*="${E[D.lauf.ids[D.lauf.i]].yt}"]`);
   if(video){const t=document.createElement('template');t.innerHTML=R.training();root.querySelector('.tun').replaceWith(t.content.querySelector('.tun'))} // Video läuft weiter
   else root.innerHTML=R[S.v]();
+  gleiten();
   if(oben)scrollTo(0,0);else{scrollTo(0,y);if(f)root.querySelector(`button[data-a="${CSS.escape(f)}"]`)?.focus({preventScroll:true})}
 }
 root.addEventListener('click',ev=>{
   const z=ev.target.closest('[data-a]');if(!z||z.disabled)return;
   const[a,...x]=z.dataset.a.split(':');
-  const wo=()=>[S.v,D.lauf?.i,!!D.lauf?.bis,D.lauf?.warm].join();const vor=wo();
+  const vor=wo();
   tonAn();A[a](...(a==='r'?[+x[0]]:x));
   if(a==='sichern'||a==='zurueckholen')return;
   sichere();zeig(vor!==wo());wach();
@@ -221,3 +233,9 @@ function takt(){
 }
 setInterval(takt,200);
 zeig(true);wach();
+// Start ohne Internet
+if('serviceWorker'in navigator){
+  // Beim ersten Öffnen ist die Schrift schon geladen, bevor gespeichert werden kann. Darum einmal nachholen.
+  navigator.serviceWorker.addEventListener('controllerchange',async()=>{await document.fonts.ready;performance.getEntriesByType('resource').filter(x=>/^https:\/\/fonts\./.test(x.name)).forEach(x=>fetch(x.name,{mode:x.name.includes('googleapis')?'no-cors':'cors'}).catch(()=>{}))});
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}

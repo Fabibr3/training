@@ -29,6 +29,11 @@ A.equal(L.wochenNr(t(8))+1,L.wochenNr(t(9))); // So 8.11. und Mo 9.11.2026
 // Rad-Plan
 const rad=(d,art,n=4)=>({t:t(d),art,u:Array(n)});A.equal(L.radStand([rad(2,'A',1)],t(5)).tag,'A');
 A.deepEqual(L.radStand([],t(5)).tag,'A');A.equal(L.radStand([rad(2,'A')],t(3)).warten,2);A.equal(L.radStand([rad(2,'A')],t(5)).warten,0);A.equal(L.radStand([rad(2,'A')],t(5)).tag,'B');
+// Wochenziel: Mo 2.11. bis So 8.11.2026
+A.equal(L.radWoche([rad(1,'A'),rad(2,'A'),rad(5,'B')],t(8)),2);A.equal(L.radWoche([rad(2,'A'),rad(2,'B')],t(3)),1);
+A.equal(L.radWoche([rad(2,'A',1),{...rad(3,'A'),art:'frei'}],t(4)),0);A.equal(L.radWoche([rad(5,'A')],t(9)),0);
+// Ohne Internet: sw.js muss zum aktuellen Stand passen
+A.equal(require('fs').readFileSync(__dirname+'/sw.js','utf8'),require('./sw-bauen.js').inhalt(),'Zuerst ausführen: node sw-bauen.js');
 // Sichern und Wiederherstellen
 const voll={...L.LEER(),log:[kh(2)],st:{'goblet-squat|12':L.frisch(),plank:L.frisch()},kg:{'goblet-squat':12}};
 A.deepEqual(L.pruefen(JSON.parse(JSON.stringify(voll)),ids),voll);
