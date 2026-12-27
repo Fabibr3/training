@@ -32,6 +32,12 @@ A.deepEqual(L.radStand([],t(5)).tag,'A');A.equal(L.radStand([rad(2,'A')],t(3)).w
 // Wochenziel: Mo 2.11. bis So 8.11.2026
 A.equal(L.radWoche([rad(1,'A'),rad(2,'A'),rad(5,'B')],t(8)),2);A.equal(L.radWoche([rad(2,'A'),rad(2,'B')],t(3)),1);
 A.equal(L.radWoche([rad(2,'A',1),{...rad(3,'A'),art:'frei'}],t(4)),0);A.equal(L.radWoche([rad(5,'A')],t(9)),0);
+// Fortschritt: erstes gegen letztes Training
+const tr=(d,id,saetze,slow)=>({t:t(d),art:'frei',u:[{id,s:saetze.map(([r,kg=null])=>({r,kg,z:r})),...(slow?{slow}:{})}]}),fo=(...l)=>L.fortschritt(l)[0];
+A.equal(fo(tr(1,'x',[[12],[10]])).wie,'neu');
+{const x=fo(tr(9,'x',[[18],[16]]),tr(1,'x',[[12],[12]]),tr(4,'x',[[30]]));A.deepEqual([x.n,x.a.r,x.z.r,x.wie],[3,12,18,'mal'])}
+A.equal(fo(tr(1,'x',[[14,12]]),tr(3,'x',[[8,16],[8,16],[20,12]])).wie,'kg');A.equal(fo(tr(1,'x',[[8,16]]),tr(3,'x',[[12,12]])).wie,'leichter');
+A.equal(fo(tr(1,'x',[[12]]),tr(3,'x',[[10]],true)).wie,'schwerer');A.equal(fo(tr(1,'x',[[12]]),tr(3,'x',[[10]])).wie,'weniger');A.equal(fo(tr(1,'x',[[12]]),tr(3,'x',[[12]])).wie,'gleich');
 // Ohne Internet: sw.js muss zum aktuellen Stand passen
 A.equal(require('fs').readFileSync(__dirname+'/sw.js','utf8'),require('./sw-bauen.js').inhalt(),'Zuerst ausführen: node sw-bauen.js');
 // Sichern und Wiederherstellen

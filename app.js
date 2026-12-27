@@ -19,7 +19,7 @@ function sichere(){try{localStorage.setItem('training',JSON.stringify(D))}catch{
 const S={v:D.lauf?'training':'start',mus:new Set(),sel:new Set(),r:null,halt:0,vid:false,tip:false,wach:true,erg:null,danach:''};
 if(!D.lauf&&location.hash==='#verlauf')S.v='verlauf';
 
-const P={koerper:'M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M5 10h14M12 10v5M12 15l-3 6M12 15l3 6',verlauf:'M12 7v5l3 2M12 3a9 9 0 1 0 9 9M21 4v5h-5',play:'M8 5v14l11-7z',ok:'M5 12.5 10 17.5 19 7',zu:'M6 6l12 12M18 6 6 18',plus:'M12 5v14M5 12h14',minus:'M5 12h14',pfeil:'M9 5l7 7-7 7',back:'M15 5l-7 7 7 7',schloss:'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3'};
+const P={koerper:'M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M5 10h14M12 10v5M12 15l-3 6M12 15l3 6',verlauf:'M12 7v5l3 2M12 3a9 9 0 1 0 9 9M21 4v5h-5',play:'M8 5v14l11-7z',ok:'M5 12.5 10 17.5 19 7',zu:'M6 6l12 12M18 6 6 18',plus:'M12 5v14M5 12h14',minus:'M5 12h14',fortschritt:'M4 18l6-6 4 4 6-9M15 7h5v5',pfeil:'M9 5l7 7-7 7',back:'M15 5l-7 7 7 7',schloss:'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3'};
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 const b=(a,t,c='',x='')=>`<button type="button" data-a="${a}" class="${c}" ${x}>${t}</button>`;
 const fig=(e,c='')=>`<div class="fig ${c}">${e.b.map((s,k)=>`<img class="p${k}" src="${s}" alt="${k?'':e.n}" width="512" height="512">`).join('')}</div>`;
@@ -52,7 +52,7 @@ function vorwahl(){ // die beste Übung je Muskel ist schon angehakt
 const wochenziel=()=>{const n=radWoche(D.log,Date.now());return`<span class="ziel"><span class="punkte" aria-hidden="true">${Array.from({length:RADZIEL},(_,i)=>`<i class="${i<n?'an':''}"></i>`).join('')}</span>${n>=RADZIEL?'Wochenziel geschafft':`${n} von ${RADZIEL} Rad-Tagen diese Woche`}</span>`};
 
 /* Bildschirme */
-const nav=()=>`<nav class="nav" aria-label="Bereiche">${[['start','koerper','Training'],['verlauf','verlauf','Verlauf']].map(([v,i,t])=>b('v:'+v,ic(i)+`<span>${t}</span>`,'',S.v===v?'aria-current="page"':'')).join('')}</nav>`;
+const nav=()=>`<nav class="nav" aria-label="Bereiche">${[['start','koerper','Training'],['fortschritt','fortschritt','Fortschritt'],['verlauf','verlauf','Verlauf']].map(([v,i,t])=>b('v:'+v,ic(i)+`<span>${t}</span>`,'',S.v===v?'aria-current="page"':'')).join('')}</nav>`;
 const zurueck=(t,ziel='start')=>`<header class="tkopf">${b('v:'+ziel,ic('back'),'rund','aria-label="Zurück"')}<h1>${t}</h1></header>`;
 const zeile=(e,wahl)=>{
   const z=`${e.s} × ${kurz(e,ziel(e,st(e,startKg(e))))}`;
@@ -107,6 +107,10 @@ training(){
 fertig(){
   const x=S.erg;
   return`<main class="tr"><section class="mitte"><h1>Geschafft!</h1><p>${x.n} ${x.n===1?'Übung':'Übungen'}, ${x.s} ${x.s===1?'Satz':'Sätze'}. Alles ist gespeichert.</p>${x.rad?`<p>${wochenziel()}</p>`:''}${hinweis(meldung)}${x.neu.length?`<h2>Nächstes Mal</h2><ul class="neu">${x.neu.map(([n,t])=>`<li><b>${n}</b>${t}</li>`).join('')}</ul>`:''}${b('v:start','Fertig','haupt')}</section></main>`},
+fortschritt(){
+  const l=fortschritt(D.log).sort((a,b)=>IDS.indexOf(a.id)-IDS.indexOf(b.id)),auf=x=>['kg','schwerer','mal'].includes(x.wie),vgl=l.filter(x=>x.n>1),gut=l.filter(auf);
+  const oben=!l.length?'Nach deinem ersten Training steht es hier.':!vgl.length?'Das sind deine Startwerte. Ab dem zweiten Mal siehst du bei jeder Übung, was sich verändert hat.':!gut.length?'Gerade ist keine Übung besser als am Anfang. Das kommt vor, bleib dran.':`<b>${gut.length} von ${vgl.length} ${vgl.length===1?'Übung':'Übungen'}</b> ${gut.length===1?'geht':'gehen'} schon besser als am Anfang.`;
+  return`<main><h1>Mein Fortschritt</h1>${hinweis(meldung)}<p>${oben}</p>${l.length?`<div class="karte">${[...gut,...l.filter(x=>!auf(x))].map(zeileF).join('')}</div>`:''}</main>${nav()}`},
 verlauf(){
   const w=wochenNr(Date.now()),an=new Set(D.log.filter(l=>wochenNr(l.t)===w).flatMap(l=>[...muskelnVon(l)])),fehlt=MUS.filter(m=>!an.has(m));
   const l=[...D.log].sort((a,b)=>b.t-a.t);
@@ -115,6 +119,13 @@ verlauf(){
   <div class="neben2">${b('gewichte','Meine Gewichte','neben')}${b('sichern','Verlauf sichern','neben')}${b('zurueckholen','Wiederherstellen','neben')}</div><p class="lead">Dein Verlauf liegt nur auf diesem Gerät. Sichere ihn ab und zu als Datei, am iPhone zum Beispiel in iCloud Drive.</p>
   <p class="quelle">Figuren: <a href="https://repdb.co" target="_blank" rel="noopener">Exercise data by RepDB (repdb.co)</a></p></section></div></main>${nav()}`}
 };
+const wert=(e,w)=>`<span class="wert">${wertT(e,w)}</span>`; // bricht nie mitten im Wert um
+const wertT=(e,w)=>(w.kg?(e.sek?`${w.r} Sek. mit `:`${w.r} × `)+kgT(w.kg).replace(' ','\u00a0'):`${w.r} ${e.sek?'Sek.':'Mal'}`)+(w.slow?e.id==='side-plank'?' gestreckt':' langsam':'');
+function zeileF(x){
+  const e=E[x.id],{a,z}=x,doppelt=UEB.some(y=>y.n===e.n&&y!==e); // Schulterdrücken gibt es mit zwei Geräten
+  const plus={kg:()=>'+'+kgT(Math.round((z.kg-a.kg)*100)/100),mal:()=>`+${z.r-a.r} ${e.sek?'Sek.':'Mal'}`,schwerer:()=>'schwerer',gleich:()=>'gleich',weniger:()=>'zuletzt weniger',leichter:()=>'zuletzt leichter',neu:()=>''}[x.wie]();
+  return`<div class="zeile">${fig(e,'klein')}<span class="tx"><b>${e.n}</b><small>${doppelt?GN[e.g]+': ':''}${x.n<2?'Startwert '+wert(e,z):`${wert(e,a)} <span role="img" aria-label="bis">→</span> ${wert(e,z)}`}${e.seite?' je\u00a0Seite':''}</small></span>${plus?`<span class="plus ${['kg','mal','schwerer'].includes(x.wie)?'':'grau'}">${plus}</span>`:''}</div>`;
+}
 function zeileV(u){
   const e=E[u.id],w=u.s.map(x=>x.r),k=[...new Set(u.s.map(x=>x.kg))];
   return`${e.n} (${GN[e.g]}): ${new Set(w).size===1?`${w.length} × ${kurz(e,w[0])}`:kurz(e,w.join(', '))}${k[0]===null?'':', '+k.map(kgT).join(' / ')}`;
@@ -152,7 +163,7 @@ function starte(art){
 function naechste(){const l=D.lauf;Object.assign(S,{r:null,halt:0,vid:false,tip:false});if(l.i+1>=l.ids.length)return beende();l.i++}
 function beende(){
   const l=D.lauf,u=l.ids.filter(i=>l.s[i]?.length).map(i=>({id:i,s:l.s[i]})),neu=[];
-  for(const x of u){const e=E[x.id],kg=hauptGewicht(x.s),g=steigern(e,st(e,kg),x.s,D.gew[e.g]||[]);D.st[schluessel(e,kg)]=g.st;if(mitGewicht(e))D.kg[x.id]=g.naechstes;if(g.neu)neu.push([e.n,g.neu])}
+  for(const x of u){const e=E[x.id],kg=hauptGewicht(x.s);if(st(e,kg)?.slow)x.slow=true;const g=steigern(e,st(e,kg),x.s,D.gew[e.g]||[]);D.st[schluessel(e,kg)]=g.st;if(mitGewicht(e))D.kg[x.id]=g.naechstes;if(g.neu)neu.push([e.n,g.neu])}
   if(u.length)D.log.push({t:l.t,art:l.art,u});
   D.lauf=null;S.halt=0;S.vid=false;S.mus.clear();S.sel.clear();
   S.erg={rad:l.art!=='frei',n:u.length,s:u.reduce((n,x)=>n+x.s.length,0),neu};S.v=u.length?'fertig':'start';
@@ -192,7 +203,7 @@ const A={
   sichern,zurueckholen
 };
 // Neue Seiten gleiten herein: weiter von rechts, zurück von links
-const TIEFE={start:0,verlauf:1,liste:2,rad:2,gewichte:3,training:4,fertig:5};
+const TIEFE={start:0,fortschritt:1,verlauf:2,liste:3,rad:3,gewichte:4,training:5,fertig:6};
 const wo=()=>[S.v,D.lauf?.i,!!D.lauf?.bis,D.lauf?.warm].join();
 let letzte=null;
 function gleiten(){

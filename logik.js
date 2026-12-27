@@ -43,6 +43,17 @@ function radStand(log,jetzt){
 // Wochenziel: zwei Rad-Tage von Montag bis Sonntag. Wie oben zählt ein Tag ab zwei Übungen.
 const RADZIEL=2;
 const radWoche=(log,jetzt)=>new Set(log.filter(l=>l.art!=='frei'&&l.u.length>1&&wochenNr(l.t)===wochenNr(jetzt)).map(l=>tagNr(l.t))).size;
+// Erstes und letztes Training je Übung. Es zählt der beste Satz mit dem Gewicht, das an dem Tag am öftesten dran war.
+function fortschritt(log){
+  const o={};
+  for(const l of [...log].sort((a,b)=>a.t-b.t))for(const u of l.u){
+    const kg=hauptGewicht(u.s),w={r:Math.max(...u.s.filter(x=>x.kg===kg).map(x=>x.r)),kg,slow:!!u.slow};
+    const x=o[u.id]??={id:u.id,n:0,a:w};x.n++;x.z=w;
+  }
+  return Object.values(o).map(x=>({...x,wie:x.n<2?'neu':vergleich(x.a,x.z)}));
+}
+// Mehr Gewicht oder die schwerere Art zählt als stärker, auch wenn die Wiederholungen dabei wieder unten anfangen.
+const vergleich=(a,z)=>z.kg>a.kg?'kg':z.kg<a.kg?'leichter':z.slow&&!a.slow?'schwerer':z.r>a.r?'mal':z.r<a.r?'weniger':'gleich';
 // Prüft gespeicherte oder wiederhergestellte Daten. Gibt null zurück, wenn etwas nicht stimmt.
 function pruefen(o,ids){
   const zahl=(x,max)=>typeof x==='number'&&isFinite(x)&&x>=0&&x<=max, kg=x=>x===null||(zahl(x,500)&&x>0), id=x=>ids.includes(x);
@@ -58,4 +69,4 @@ function pruefen(o,ids){
     return{v:1,log:o.log,st:o.st,kg:o.kg,gew:o.gew,ger:o.ger,swing:o.swing,lauf:l||null};
   }catch{return null}
 }
-if(typeof module!=='undefined')module.exports={GER,LEER,frisch,schluessel,tagNr,wochenNr,ziel,steigern,swingStand,radStand,radWoche,RADZIEL,pruefen,mitGewicht};
+if(typeof module!=='undefined')module.exports={GER,LEER,frisch,schluessel,tagNr,wochenNr,ziel,steigern,swingStand,radStand,radWoche,RADZIEL,fortschritt,pruefen,mitGewicht};

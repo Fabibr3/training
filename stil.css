@@ -82,6 +82,7 @@ main.vor{animation:gleiten .28s cubic-bezier(.2,.8,.2,1)}main.zurueck{--von:-36p
 /* Verschwindet allein durch CSS, kann also nie hängen bleiben */
 .startbild{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#0b7350;pointer-events:none;animation:startbild .35s ease-out .6s forwards}
 @keyframes startbild{to{opacity:0;visibility:hidden}}
+.plus{flex:none;max-width:84px;text-align:right;font-weight:700;color:var(--ak)}.wert{display:inline-block}.grau{font-weight:400;font-size:15px;color:var(--t2)}
 @media(hover:hover){.haupt:hover:not(:disabled){filter:brightness(1.08)}.neben:hover,.chip:hover,.radk:hover{border-color:var(--ak)}.muskel:hover:not([aria-pressed=true]),button.zeile:hover{background:color-mix(in srgb,var(--ak) 12%,var(--fl))}.mus[data-a]:hover:not(.an){fill:color-mix(in srgb,var(--mk) 45%,var(--mu))}}
 @media(min-width:860px){
  main{padding-top:36px}h1{font-size:32px}
