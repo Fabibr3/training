@@ -1,0 +1,58 @@
+// Reine Rechenregeln ohne Anzeige, geprüft mit: node test.js
+const GER=['ohne','Kettlebell','Kurzhanteln'];
+const mitGewicht=e=>e.g!=='ohne';
+const LEER=()=>({v:1,log:[],st:{},kg:{},gew:{Kettlebell:[],Kurzhanteln:[]},ger:[...GER],swing:false,lauf:null});
+const frisch=()=>({k:0,ok:0,slow:false});
+const tagNr=t=>{const d=new Date(t);return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
+const wochenNr=t=>Math.floor((tagNr(t)+3)/7); // Tag 0 war ein Donnerstag, Wochen beginnen am Montag
+
+// Der Fortschritt zählt je Übung und Gewicht, ein leichterer Tag löscht also nichts.
+const schluessel=(e,kg)=>mitGewicht(e)?`${e.id}|${kg}`:e.id;
+const ziel=(e,st)=>e.w+(st?st.k:0)*(e.sek?5:2);
+// Steigerung nach Teil 4 des Plans. saetze: [{r,kg,z}]. Ergebnis: Gewicht, für das der Stand gilt, Stand, nächstes Gewicht, Text
+const hauptGewicht=saetze=>{const n=x=>saetze.filter(y=>y.kg===x).length;return saetze.map(x=>x.kg).reduce((a,x)=>n(x)>=n(a)?x:a)};
+function steigern(e,alt,saetze,gewichte){
+  const kg=hauptGewicht(saetze),st=alt?{...alt}:frisch(),erg=(neu,naechstes=kg)=>({kg,st,naechstes,neu});
+  const sauber=saetze.length>=e.s&&saetze.every(x=>x.r>=x.z&&x.kg===kg);
+  if(!sauber){st.ok=0;return erg('')}
+  if(++st.ok<2)return erg('');
+  st.ok=0;
+  const mehrZahl=()=>{st.k++;return erg(`${ziel(e,st)} ${e.sek?'Sekunden':'Wiederholungen'}`)};
+  if(st.k<3||(e.sek&&!mitGewicht(e)&&(st.slow||e.id!=='side-plank')))return mehrZahl();
+  if(mitGewicht(e)){
+    const mehr=gewichte.filter(x=>x>kg).sort((a,b)=>a-b)[0];
+    if(mehr)return erg(`${String(mehr).replace('.',',')} kg`,mehr);
+    if(e.sek)return mehrZahl();
+    if(e.id==='kettlebell-swing')return erg('eine schwerere Kettlebell, diese ist dir zu leicht'); // langsam absenken passt nicht zum Schwung
+  }
+  if(!st.slow){st.k=0;st.slow=true;return erg(e.sek?'mit gestreckten Beinen':'3 Sekunden lang absenken')}
+  return erg('eine schwerere Übung aus der Liste, diese ist dir zu leicht');
+}
+// Swing: 6 Mal Kreuzheben in mindestens 4 verschiedenen Wochen
+function swingStand(log){
+  const l=log.filter(x=>x.u.some(u=>u.id==='kettlebell-deadlift'&&u.s.length>=3));
+  const mal=l.length,wochen=new Set(l.map(x=>wochenNr(x.t))).size;
+  return{mal,wochen,frei:mal>=6&&wochen>=4};
+}
+function radStand(log,jetzt){
+  const l=log.filter(x=>x.art!=='frei').sort((a,b)=>b.t-a.t)[0];
+  if(!l)return{tag:'A',warten:0};
+  const fertig=l.u.length>1; // nach nur einer Übung bleibt derselbe Tag dran
+  return{tag:fertig?(l.art==='A'?'B':'A'):l.art,warten:Math.max(0,3-(tagNr(jetzt)-tagNr(l.t))),zuletzt:l};
+}
+// Prüft gespeicherte oder wiederhergestellte Daten. Gibt null zurück, wenn etwas nicht stimmt.
+function pruefen(o,ids){
+  const zahl=(x,max)=>typeof x==='number'&&isFinite(x)&&x>=0&&x<=max, kg=x=>x===null||(zahl(x,500)&&x>0), id=x=>ids.includes(x);
+  const satz=x=>x&&zahl(x.r,9999)&&kg(x.kg)&&zahl(x.z,9999), art=x=>['A','B','frei'].includes(x);
+  try{
+    if(o.v!==1||!Array.isArray(o.log)||typeof o.st!=='object'||!o.st||typeof o.kg!=='object'||!o.kg)return null;
+    if(!o.log.every(l=>zahl(l.t,8e15)&&art(l.art)&&Array.isArray(l.u)&&l.u.length&&l.u.every(u=>id(u.id)&&Array.isArray(u.s)&&u.s.length&&u.s.every(satz))))return null;
+    if(!Object.entries(o.kg).every(([k,x])=>id(k)&&x!==null&&kg(x))||!Object.entries(o.st).every(([k,s])=>id(k.split('|')[0])&&Number.isInteger(s.k)&&zahl(s.k,999)&&[0,1].includes(s.ok)&&typeof s.slow==='boolean'))return null;
+    if(!['Kettlebell','Kurzhanteln'].every(g=>Array.isArray(o.gew[g])&&o.gew[g].every(x=>zahl(x,500)&&x>0)))return null;
+    if(!Array.isArray(o.ger)||!o.ger.every(g=>GER.includes(g))||typeof o.swing!=='boolean')return null;
+    const l=o.lauf;
+    if(l&&!(zahl(l.t,8e15)&&art(l.art)&&Array.isArray(l.ids)&&l.ids.length&&l.ids.every(id)&&Number.isInteger(l.i)&&l.i>=0&&l.i<l.ids.length&&zahl(l.bis,8e15)&&typeof l.warm==='boolean'&&typeof l.s==='object'&&Object.entries(l.s).every(([k,s])=>l.ids.includes(k)&&Array.isArray(s)&&s.every(satz))&&Object.entries(l.kg).every(([k,x])=>id(k)&&kg(x))))return null;
+    return{v:1,log:o.log,st:o.st,kg:o.kg,gew:o.gew,ger:o.ger,swing:o.swing,lauf:l||null};
+  }catch{return null}
+}
+if(typeof module!=='undefined')module.exports={GER,LEER,frisch,schluessel,tagNr,wochenNr,ziel,steigern,swingStand,radStand,pruefen,mitGewicht};

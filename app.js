@@ -1,0 +1,223 @@
+const root=document.getElementById('app'),IDS=UEB.map(e=>e.id),E=Object.fromEntries(UEB.map(e=>[e.id,e]));
+const MUS=['Beine','Po','Brust','Rücken','Schultern','Bizeps','Trizeps','Rumpf'],GN={ohne:'Ohne Geräte',Kettlebell:'Kettlebell',Kurzhanteln:'Kurzhanteln'};
+const KGS={Kettlebell:[4,6,8,10,12,14,16,18,20,24,28,32],Kurzhanteln:[1,2,3,4,5,6,7.5,8,10,12.5,15,17.5,20,22.5,25]};
+const TAGE=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+
+/* Speicher: alles bleibt auf diesem Gerät */
+let D=LEER(),meldung='';
+try{
+  const roh=localStorage.getItem('training');
+  if(roh){
+    let o=null;try{o=JSON.parse(roh)}catch{}
+    o=pruefen(o,IDS);
+    if(o)D=o;else{localStorage.setItem('training-defekt',roh);meldung='Die gespeicherten Daten sind beschädigt. Hast du eine Sicherung? Dann tippe im Verlauf auf „Wiederherstellen“.'}
+  }
+}catch{meldung='Dieser Browser speichert nichts. Dein Verlauf geht beim Schließen verloren.'}
+function sichere(){try{localStorage.setItem('training',JSON.stringify(D))}catch{meldung='Speichern hat nicht geklappt. Sichere deinen Verlauf als Datei.'}}
+
+/* Nur für die Anzeige */
+const S={v:D.lauf?'training':'start',mus:new Set(),sel:new Set(),r:null,halt:0,vid:false,tip:false,wach:true,erg:null,danach:''};
+if(!D.lauf&&location.hash==='#verlauf')S.v='verlauf';
+
+const P={koerper:'M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M5 10h14M12 10v5M12 15l-3 6M12 15l3 6',verlauf:'M12 7v5l3 2M12 3a9 9 0 1 0 9 9M21 4v5h-5',play:'M8 5v14l11-7z',ok:'M5 12.5 10 17.5 19 7',zu:'M6 6l12 12M18 6 6 18',plus:'M12 5v14M5 12h14',minus:'M5 12h14',pfeil:'M9 5l7 7-7 7',back:'M15 5l-7 7 7 7',schloss:'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3'};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const b=(a,t,c='',x='')=>`<button type="button" data-a="${a}" class="${c}" ${x}>${t}</button>`;
+const fig=(e,c='')=>`<div class="fig ${c}">${e.b.map((s,k)=>`<img class="p${k}" src="${s}" alt="${k?'':e.n}" width="512" height="512">`).join('')}</div>`;
+const koerper=(an,tipp)=>`<div class="koerper" aria-hidden="true">${['vorne','hinten'].map(s=>`<figure><svg viewBox="16 6 168 384">${grund}${Object.entries(T[s]).map(([m,p])=>`<g class="mus ${an.has(m)?'an':''}" ${tipp?`data-a="mus:${m}"`:''}>${p}</g>`).join('')}</svg><figcaption>${s==='vorne'?'Vorne':'Hinten'}</figcaption></figure>`).join('')}</div>`;
+const kgT=x=>String(x).replace('.',',')+' kg';
+const einh=e=>(e.sek?'Sekunden':'Wiederholungen')+(e.seite?' je Seite':'');
+const kurz=(e,n)=>`${n}${e.sek?' Sek.':''}${e.seite?' je Seite':''}`;
+const chips=(arr,an,art,n=x=>x)=>arr.map(x=>b(`${art}:${x}`,n(x),'chip',`aria-pressed="${an(x)}"`)).join('');
+const hinweis=t=>t?`<p class="hinweis">${t}</p>`:'';
+const und=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' und '+l[l.length-1];
+const uhrT=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+
+/* Fragen an den Verlauf */
+const muskelnVon=l=>new Set(l.u.map(u=>E[u.id].m));
+const zuletzt=m=>D.log.reduce((t,l)=>muskelnVon(l).has(m)?Math.max(t,l.t):t,0);
+const vorTagen=t=>tagNr(Date.now())-tagNr(t);
+const wann=t=>{if(!t)return'noch nie';const d=vorTagen(t);return d<=0?'heute':d===1?'gestern':`vor ${d} Tagen`};
+const gibt=m=>UEB.filter(e=>e.m===m&&D.ger.includes(e.g)).sort((a,b)=>b.top-a.top);
+const gesperrt=e=>e.id==='kettlebell-swing'&&!D.swing;
+const neuFuerMich=e=>!D.log.some(l=>l.u.some(u=>u.id===e.id));
+const st=(e,kg)=>D.st[schluessel(e,kg)];
+const startKg=e=>{if(!mitGewicht(e))return null;const g=[...D.gew[e.g]].sort((a,b)=>a-b),k=D.kg[e.id];return k&&g.includes(k)?k:g[0]??null};
+const minuten=l=>Math.round(5+l.reduce((n,e)=>n+e.s*((e.seite?80:45)+(mitGewicht(e)?90:60)),0)/60);
+const gewaehlt=()=>MUS.flatMap(m=>S.mus.has(m)?gibt(m):[]).filter(e=>S.sel.has(e.id));
+function vorwahl(){ // die beste Übung je Muskel ist schon angehakt
+  S.sel.forEach(i=>{const e=E[i];if(!S.mus.has(e.m)||!D.ger.includes(e.g)||gesperrt(e))S.sel.delete(i)});
+  S.mus.forEach(m=>{const l=gibt(m).filter(e=>!gesperrt(e));if(l.length&&!l.some(e=>S.sel.has(e.id)))S.sel.add(l[0].id)});
+}
+
+/* Bildschirme */
+const nav=()=>`<nav class="nav" aria-label="Bereiche">${[['start','koerper','Training'],['verlauf','verlauf','Verlauf']].map(([v,i,t])=>b('v:'+v,ic(i)+`<span>${t}</span>`,'',S.v===v?'aria-current="page"':'')).join('')}</nav>`;
+const zurueck=(t,ziel='start')=>`<header class="tkopf">${b('v:'+ziel,ic('back'),'rund','aria-label="Zurück"')}<h1>${t}</h1></header>`;
+const zeile=(e,wahl)=>{
+  const z=`${e.s} × ${kurz(e,ziel(e,st(e,startKg(e))))}`;
+  const unten=gesperrt(e)?swingText():`${z}, ${GN[e.g]}`;
+  const inhalt=`${fig(e,'klein')}<span class="tx"><b>${e.n}${e.top?'<em class="top">Top</em>':''}</b><small>${unten}</small></span>`;
+  if(!wahl)return`<div class="zeile">${inhalt}</div>`;
+  if(gesperrt(e))return swingStand(D.log).frei?b('swing',inhalt+ic('schloss'),'zeile'):`<div class="zeile zu">${inhalt}${ic('schloss')}</div>`;
+  return b('sel:'+e.id,`${inhalt}<span class="haken">${S.sel.has(e.id)?ic('ok'):''}</span>`,'zeile',`aria-pressed="${S.sel.has(e.id)}"`);
+};
+const swingText=()=>{const s=swingStand(D.log);return s.frei?'Antippen zum Freischalten':`Gesperrt. Zuerst Kreuzheben mit der Kettlebell: ${Math.min(6,s.mal)} von 6 Mal, in ${Math.min(4,s.wochen)} von 4 Wochen`};
+const gesternText=ms=>{const l=[...ms].filter(m=>{const t=zuletzt(m);return t&&vorTagen(t)<=1});return l.length?`${und(l)} hast du ${l.some(m=>vorTagen(zuletzt(m))===1)?'gestern':'heute'} schon trainiert. Ein Tag Pause tut gut.`:''};
+const fahrtText='Morgen eine harte Radfahrt? Dann lass Beine und Po heute aus.';
+
+const R={
+start(){
+  const r=radStand(D.log,Date.now());
+  return`<main><h1>Was trainierst du?</h1>${hinweis(meldung)}<div class="zwei"><section class="links">${koerper(S.mus,true)}</section><section>
+  <div class="muskeln">${MUS.map(m=>b('mus:'+m,`<b>${m}</b><small>${wann(zuletzt(m))}</small>`,'muskel',`aria-pressed="${S.mus.has(m)}"`)).join('')}</div>
+  ${b('v:rad',`<span class="tx"><b>Rad-Plan, Tag ${r.tag}</b><small>${r.warten?`Pause bis ${TAGE[(new Date().getDay()+r.warten)%7]}`:'Fertig zusammengestellt, ohne Geräte'}</small></span>${ic('pfeil')}`,'radk')}</section></div></main>
+  ${S.mus.size?`<div class="unten">${b('v:liste',`Weiter mit ${S.mus.size>2?S.mus.size+' Muskeln':und([...S.mus])}`,'haupt')}</div>`:''}${nav()}`},
+liste(){
+  vorwahl();
+  const n=gewaehlt(),ms=MUS.filter(m=>S.mus.has(m));
+  return`<main>${zurueck(ms.length>2?`${ms.length} Muskeln`:und(ms))}<div class="chips" role="group" aria-label="Womit?">${chips(GER,g=>D.ger.includes(g),'ger',g=>GN[g])}</div>
+  ${hinweis(gesternText(S.mus))}${S.mus.has('Beine')||S.mus.has('Po')?hinweis(fahrtText):''}
+  ${ms.map(m=>{const l=gibt(m);return`<h2>${m}</h2>`+(l.length?`<div class="karte">${l.map(e=>zeile(e,true)).join('')}</div>`:hinweis(`Für ${m} gibt es damit keine Übung. Es geht mit: ${[...new Set(UEB.filter(e=>e.m===m).map(e=>GN[e.g]))].join(' oder ')}.`))}).join('')}</main>
+  <div class="unten">${b('los:frei',n.length?`${n.length} ${n.length===1?'Übung':'Übungen'} starten, ca. ${minuten(n)} Min.`:'Hake eine Übung an','haupt',n.length?'':'disabled')}</div>`},
+rad(){
+  const r=radStand(D.log,Date.now()),l=RAD[r.tag].map(i=>E[i]);
+  return`<main>${zurueck(`Rad-Plan, Tag ${r.tag}`)}${r.warten?hinweis(`Zwischen zwei Rad-Plan-Tagen liegen zwei Tage Pause. Am ${TAGE[(new Date().getDay()+r.warten)%7]} geht es weiter.`):hinweis(gesternText(new Set(l.map(e=>e.m))))}${hinweis(fahrtText)}<div class="karte abst">${l.map(e=>zeile(e)).join('')}</div></main>
+  <div class="unten">${b('los:'+r.tag,`${r.warten?'Trotzdem starten':'Starten'}, ca. ${minuten(l)} Min.`,'haupt')}</div>`},
+gewichte(){
+  return`<main>${zurueck('Meine Gewichte',S.danach?S.danach==='frei'?'liste':'start':'verlauf')}<p class="lead">Tipp an, was du zu Hause hast. Die App schlägt dann nur diese Gewichte vor.</p>
+  ${['Kettlebell','Kurzhanteln'].map(g=>{const l=[...new Set([...KGS[g],...D.gew[g]])].sort((a,b)=>a-b);return`<h2>${g==='Kettlebell'?'Kettlebells':'Kurzhanteln'}<small>${g==='Kettlebell'?'':'Gewicht je Hantel'}</small></h2><div class="chips">${chips(l,x=>D.gew[g].includes(x),'gew:'+g,kgT)}${b('andere:'+g,ic('plus')+'Anderes','chip mit')}</div>`}).join('')}</main>
+  <div class="unten">${b('gewfertig','Fertig','haupt')}</div>`},
+training(){
+  const l=D.lauf,e=E[l.ids[l.i]],titel=l.art==='frei'?'Training':`Rad-Plan, Tag ${l.art}`;
+  const kopf=`<header class="tkopf">${b('ende',ic('zu'),'rund','aria-label="Training beenden"')}<span>${titel}</span><span>${l.warm?'':`${l.i+1} von ${l.ids.length}`}</span></header>${S.wach?'':!l.warm?'<p class="lead">Der Bildschirm kann von selbst ausgehen.</p>':hinweis('Der Bildschirm kann von selbst ausgehen. Die Zeit läuft trotzdem richtig weiter. Länger an bleibt er mit: Einstellungen, Anzeige &amp; Helligkeit, Automatische Sperre.')}${hinweis(meldung)}`;
+  if(l.warm)return`<main class="tr">${kopf}<section class="mitte"><h1>Aufwärmen</h1><p class="riesig" data-t>${uhrT(l.bis-Date.now())}</p><p>Locker auf der Stelle gehen, Hüfte und Schultern kreisen, 10 halbe Kniebeugen.</p><p class="lead">Bei Schmerzen aufhören und abklären lassen.</p>${b('warm','Aufgewärmt, los geht’s','haupt')}</section></main>`;
+  const dn=(l.s[e.id]||[]).length;
+  if(l.bis)return`<main class="tr">${kopf}<section class="mitte"><h1>Pause</h1><p class="riesig" data-t>${uhrT(l.bis-Date.now())}</p><div class="danach">${fig(e,'klein')}<span>Danach: <b>${e.n}</b><br>Satz ${dn+1} von ${e.s}</span></div>${b('weiter','Pause überspringen','haupt')}</section></main>`;
+  const kg=l.kg[e.id]??null,s=st(e,kg),z=ziel(e,s),r=S.r??z,slow=s?.slow,neu=neuFuerMich(e)&&!dn;
+  const text=slow?(e.id==='side-plank'?'Jetzt mit gestreckten Beinen.':'Jetzt 3 Sekunden lang absenken.'):e.abw;
+  return`<main class="tr">${kopf}<div class="spalten"><div class="bild">${S.vid?`<div class="vid">${navigator.onLine?`<iframe src="https://www.youtube-nocookie.com/embed/${e.yt}?rel=0&playsinline=1" title="Video: ${e.n}" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`:'<p>Kein Internet. Das Video geht gerade nicht, Figur und Anleitung schon.</p>'}</div><p class="quelle"><a href="https://www.youtube.com/watch?v=${e.yt}" target="_blank" rel="noopener">Video läuft nicht? In YouTube öffnen</a></p>`:fig(e)+koerper(new Set([e.m]))}</div>
+  <div class="tun"><h1>${e.n}</h1><p class="satz">Satz ${dn+1} von ${e.s}${mitGewicht(e)?`, ${GN[e.g]}`:''}</p>
+  ${neu&&!S.vid?b('vid',ic('play')+'<span>Neu für dich: Zuerst das Video ansehen</span>','neben wichtig breit'):''}${e.ueber?hinweis('Leicht beginnen. Hör auf, bevor nichts mehr geht.'):''}${hinweis(text)}
+  <div class="zahl">${b('r:-1',ic('minus'),'rund','aria-label="Weniger"')}<p class="riesig" ${S.halt?'data-h':''}>${S.halt?haltT():r}</p>${b('r:1',ic('plus'),'rund','aria-label="Mehr"')}</div><p class="einh">${S.halt?`<span data-hu>${haltU()}</span>`:einh(e)}</p>
+  ${mitGewicht(e)?`<div class="kg"><span>Gewicht${e.g==='Kurzhanteln'?' je Hantel':''}</span>${b('kg:-1',ic('minus'),'rund','aria-label="Leichter"')}<strong>${kgT(kg)}</strong>${b('kg:1',ic('plus'),'rund','aria-label="Schwerer"')}</div>${s||dn?'':'<p class="lead">Das Gewicht passt, wenn am Ende noch 2 bis 3 saubere Wiederholungen möglich wären.</p>'}`:''}
+  ${b('satz','Satz geschafft','haupt')}
+  <div class="neben2">${e.sek?b('halt',S.halt?'Zeit stoppen':'Zeit mitlaufen lassen','neben'):''}${neu&&!S.vid?'':b('vid',S.vid?ic('zu')+'Video schließen':ic('play')+'Video ansehen','neben')}${b('tip',S.tip?'Anleitung schließen':'So geht es','neben',`aria-expanded="${S.tip}"`)}</div>
+  ${S.tip?`<div class="anl"><p>${e.a}</p><p><b>Häufige Fehler:</b> ${e.f}</p></div>`:''}${b('aus','Übung auslassen','link')}</div></div></main>`},
+fertig(){
+  const x=S.erg;
+  return`<main class="tr"><section class="mitte"><h1>Geschafft!</h1><p>${x.n} ${x.n===1?'Übung':'Übungen'}, ${x.s} ${x.s===1?'Satz':'Sätze'}. Alles ist gespeichert.</p>${hinweis(meldung)}${x.neu.length?`<h2>Nächstes Mal</h2><ul class="neu">${x.neu.map(([n,t])=>`<li><b>${n}</b>${t}</li>`).join('')}</ul>`:''}${b('v:start','Fertig','haupt')}</section></main>`},
+verlauf(){
+  const w=wochenNr(Date.now()),an=new Set(D.log.filter(l=>wochenNr(l.t)===w).flatMap(l=>[...muskelnVon(l)])),fehlt=MUS.filter(m=>!an.has(m));
+  const l=[...D.log].sort((a,b)=>b.t-a.t);
+  return`<main><h1>Diese Woche</h1>${hinweis(meldung)}<div class="zwei"><section class="links">${koerper(an)}<p class="lead">${!fehlt.length?'Alle Muskeln trainiert.':fehlt.length===8?'Diese Woche noch nichts trainiert.':`Noch nicht trainiert: ${und(fehlt)}.`}</p></section><section>
+  ${l.length?`<ul class="verl">${l.map(x=>{const d=new Date(x.t);return`<li><time datetime="${d.toISOString()}">${TAGE[d.getDay()].slice(0,2)}<span>${d.getDate()}.${d.getMonth()+1}.</span></time><div><b>${x.art==='frei'?und([...muskelnVon(x)]):`Rad-Plan, Tag ${x.art}`}</b><p>${x.u.map(u=>zeileV(u)).join('<br>')}</p></div></li>`}).join('')}</ul>`:'<p class="lead">Nach deinem ersten Training steht es hier.</p>'}
+  <div class="neben2">${b('gewichte','Meine Gewichte','neben')}${b('sichern','Verlauf sichern','neben')}${b('zurueckholen','Wiederherstellen','neben')}</div><p class="lead">Dein Verlauf liegt nur auf diesem Gerät. Sichere ihn ab und zu als Datei, am iPhone zum Beispiel in iCloud Drive.</p>
+  <p class="quelle">Figuren: <a href="https://repdb.co" target="_blank" rel="noopener">Exercise data by RepDB (repdb.co)</a></p></section></div></main>${nav()}`}
+};
+function zeileV(u){
+  const e=E[u.id],w=u.s.map(x=>x.r),k=[...new Set(u.s.map(x=>x.kg))];
+  return`${e.n} (${GN[e.g]}): ${new Set(w).size===1?`${w.length} × ${kurz(e,w[0])}`:kurz(e,w.join(', '))}${k[0]===null?'':', '+k.map(kgT).join(' / ')}`;
+}
+
+/* Zeit zum Halten: 5 Sekunden zum Bereitmachen, dann die Übungszeit. halt = Ende */
+const haltR=()=>S.halt-Date.now(),haltZ=()=>S.haltS*1000;
+const haltT=()=>Math.max(0,Math.ceil((haltR()>haltZ()?haltR()-haltZ():haltR())/1000));
+const haltU=()=>haltR()>haltZ()?'Mach dich bereit':'Halten';
+
+/* Ton: iPhones erlauben ihn erst nach einem Tipp */
+let ton;
+function tonAn(){try{ton??=new(window.AudioContext||window.webkitAudioContext)();if(ton.state!=='running')ton.resume().catch(()=>{})}catch{}}
+function piep(n=3){try{for(let i=0;i<n;i++){const o=ton.createOscillator(),g=ton.createGain(),t=ton.currentTime+i*.28;o.frequency.value=i===n-1?1175:880;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.6,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(ton.destination);o.start(t);o.stop(t+.24)}}catch{}}
+
+/* Bildschirm wach halten */
+let wache=null;
+async function wach(){
+  if(!D.lauf){wache?.release().catch(()=>{});wache=null;S.wach=true;return}
+  if(document.visibilityState!=='visible'||(wache&&!wache.released))return;
+  let gut=false;try{wache=await navigator.wakeLock.request('screen');gut=true}catch{}
+  if(gut!==S.wach){S.wach=gut;if(S.v==='training')zeig()}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wach();takt();if(S.v!=='training')zeig()}});
+
+function starte(art){
+  const l=art==='frei'?gewaehlt():RAD[art].map(i=>E[i]);
+  if(!l.length)return;
+  if(l.some(e=>mitGewicht(e)&&!D.gew[e.g].length)){S.danach=art;S.v='gewichte';return}
+  S.danach='';
+  D.lauf={t:Date.now(),art,ids:l.map(e=>e.id),i:0,s:{},kg:Object.fromEntries(l.map(e=>[e.id,startKg(e)])),warm:true,bis:Date.now()+3e5};
+  Object.assign(S,{v:'training',r:null,halt:0,vid:false,tip:false,piep:false});
+  try{navigator.storage?.persist?.().catch(()=>{})}catch{}
+}
+function naechste(){const l=D.lauf;Object.assign(S,{r:null,halt:0,vid:false,tip:false});if(l.i+1>=l.ids.length)return beende();l.i++}
+function beende(){
+  const l=D.lauf,u=l.ids.filter(i=>l.s[i]?.length).map(i=>({id:i,s:l.s[i]})),neu=[];
+  for(const x of u){const e=E[x.id],kg=hauptGewicht(x.s),g=steigern(e,st(e,kg),x.s,D.gew[e.g]||[]);D.st[schluessel(e,kg)]=g.st;if(mitGewicht(e))D.kg[x.id]=g.naechstes;if(g.neu)neu.push([e.n,g.neu])}
+  if(u.length)D.log.push({t:l.t,art:l.art,u});
+  D.lauf=null;S.halt=0;S.vid=false;S.mus.clear();S.sel.clear();
+  S.erg={n:u.length,s:u.reduce((n,x)=>n+x.s.length,0),neu};S.v=u.length?'fertig':'start';
+}
+async function sichern(){
+  const d=new Date(),name=`training-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+  const f=new File([JSON.stringify({...D,lauf:null})],name,{type:'application/json'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(x){if(x.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
+}
+function zurueckholen(){
+  const i=document.createElement('input');i.type='file';
+  i.onchange=async()=>{
+    let o=null;try{o=pruefen(JSON.parse(await i.files[0].text()),IDS)}catch{}
+    if(!o)return alert('Das ist keine Sicherung dieser App. Dein Verlauf ist unverändert.');
+    if(!confirm(`Trainings in der Datei: ${o.log.length}. Sie ersetzt deinen jetzigen Verlauf (Trainings: ${D.log.length}). Fortfahren?`))return;
+    D={...o,lauf:null};meldung='';sichere();zeig(true);
+  };
+  i.click();
+}
+const dreh=(l,x)=>{const i=l.indexOf(x);i<0?l.push(x):l.splice(i,1)};
+const A={
+  v:x=>{S.v=x},mus:x=>{S.mus.has(x)?S.mus.delete(x):S.mus.add(x)},ger:x=>{dreh(D.ger,x)},
+  sel:x=>{S.sel.has(x)?S.sel.delete(x):S.sel.add(x)},
+  swing:()=>{if(confirm('Klappt das Kreuzheben sauber, mit geradem Rücken und ohne Beschwerden? Dann ist der Swing ab jetzt frei.'))D.swing=true},
+  gewichte:()=>{S.danach='';S.v='gewichte'},gew:(g,x)=>{dreh(D.gew[g],+x)},
+  andere:g=>{const x=prompt('Welches Gewicht in kg?');if(x===null)return;const n=Math.round(parseFloat(x.replace(',','.'))*100)/100;if(!(n>0&&n<=200))return alert('Bitte eine Zahl zwischen 0,5 und 200 eingeben.');if(!D.gew[g].includes(n))D.gew[g].push(n)},
+  gewfertig:()=>{const a=S.danach;if(!a){S.v='verlauf';return}const f=[...new Set(gewaehlt().filter(e=>mitGewicht(e)&&!D.gew[e.g].length).map(e=>GN[e.g]))];if(f.length)return alert(`Tipp zuerst mindestens ein Gewicht an für: ${und(f)}.`);starte(a)},
+  los:starte,warm:()=>{D.lauf.warm=false;D.lauf.bis=0},weiter:()=>{D.lauf.bis=0},
+  r:x=>{const e=E[D.lauf.ids[D.lauf.i]];if(S.halt)return;S.r=Math.max(1,(S.r??ziel(e,st(e,D.lauf.kg[e.id])))+x*(e.sek?5:1))},
+  kg:x=>{const l=D.lauf,e=E[l.ids[l.i]],g=[...new Set([...D.gew[e.g],l.kg[e.id]])].sort((a,b)=>a-b),n=g[g.indexOf(l.kg[e.id])+ +x];if(n){l.kg[e.id]=n;S.r=null}},
+  satz:()=>{const l=D.lauf,e=E[l.ids[l.i]],kg=l.kg[e.id],z=ziel(e,st(e,kg));(l.s[e.id]??=[]).push({r:S.r??z,kg,z});Object.assign(S,{r:null,halt:0,vid:false});if(l.s[e.id].length>=e.s){naechste();if(!D.lauf)return}l.bis=Date.now()+(mitGewicht(e)?9e4:6e4)},
+  halt:()=>{const e=E[D.lauf.ids[D.lauf.i]];if(S.halt){S.halt=0;return}S.haltS=S.r??ziel(e,st(e,D.lauf.kg[e.id]));S.halt=Date.now()+5000+S.haltS*1000;S.los=false},
+  vid:()=>{S.vid=!S.vid},tip:()=>{S.tip=!S.tip},
+  aus:()=>{naechste()},
+  ende:()=>{const n=Object.values(D.lauf.s).some(s=>s.length);if(confirm(n?'Training beenden? Was du geschafft hast, wird gespeichert.':'Training abbrechen?'))beende()},
+  sichern,zurueckholen
+};
+function zeig(oben){
+  const f=document.activeElement?.dataset?.a,y=scrollY;
+  const video=S.v==='training'&&S.vid&&!D.lauf.bis&&root.querySelector(`.vid iframe[src*="${E[D.lauf.ids[D.lauf.i]].yt}"]`);
+  if(video){const t=document.createElement('template');t.innerHTML=R.training();root.querySelector('.tun').replaceWith(t.content.querySelector('.tun'))} // Video läuft weiter
+  else root.innerHTML=R[S.v]();
+  if(oben)scrollTo(0,0);else{scrollTo(0,y);if(f)root.querySelector(`button[data-a="${CSS.escape(f)}"]`)?.focus({preventScroll:true})}
+}
+root.addEventListener('click',ev=>{
+  const z=ev.target.closest('[data-a]');if(!z||z.disabled)return;
+  const[a,...x]=z.dataset.a.split(':');
+  const wo=()=>[S.v,D.lauf?.i,!!D.lauf?.bis,D.lauf?.warm].join();const vor=wo();
+  tonAn();A[a](...(a==='r'?[+x[0]]:x));
+  if(a==='sichern'||a==='zurueckholen')return;
+  sichere();zeig(vor!==wo());wach();
+});
+/* Rechnet immer mit der Uhrzeit, darum stimmt die Zeit auch nach dem Entsperren */
+function takt(){
+  const l=D.lauf;if(!l||S.v!=='training')return;
+  if(l.bis){
+    const rest=l.bis-Date.now();
+    if(rest<=0&&!l.warm){l.bis=0;sichere();piep();zeig(true);return}
+    if(rest<=0&&!S.piep){S.piep=true;piep()}
+    const t=root.querySelector('[data-t]');if(t)t.textContent=uhrT(rest);
+  }
+  if(S.halt){
+    if(!S.los&&haltR()<=haltZ()){S.los=true;piep(1)}
+    if(haltR()<=0){S.halt=0;piep();zeig();return}
+    const t=root.querySelector('[data-h]'),u=root.querySelector('[data-hu]');if(t)t.textContent=haltT();if(u)u.textContent=haltU();
+  }
+}
+setInterval(takt,200);
+zeig(true);wach();

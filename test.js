@@ -1,0 +1,38 @@
+const A=require('assert'),L=require('./logik.js'),{UEB,RAD}=require('./daten.js');
+const e=id=>UEB.find(x=>x.id===id),ids=UEB.map(x=>x.id);
+const mach=(id,st,n,gew=[],kg=null)=>{let g={st};for(let i=0;i<n;i++){const x=e(id),z=L.ziel(x,g.st);g=L.steigern(x,g.st,Array.from({length:x.s},()=>({r:z,kg,z})),gew)}return g};
+const Z=(id,r)=>L.ziel(e(id),r.st);
+// ohne Geräte: zweimal sauber = +2, nach drei Steigerungen langsam absenken
+let r=mach('bodyweight-squat',undefined,1);A.equal(Z('bodyweight-squat',r),12);
+r=mach('bodyweight-squat',undefined,2);A.equal(Z('bodyweight-squat',r),14);
+r=mach('bodyweight-squat',undefined,6);A.equal(Z('bodyweight-squat',r),18);
+r=mach('bodyweight-squat',undefined,8);A.ok(r.st.slow);A.equal(Z('bodyweight-squat',r),12);
+A.match(mach('bodyweight-squat',undefined,16).neu,/schwerere Übung/);
+// nicht sauber setzt die Serie zurück, zu wenige Sätze auch
+let q=L.steigern(e('bodyweight-squat'),{k:0,ok:1,slow:false},[{r:12,kg:null,z:12},{r:12,kg:null,z:12},{r:9,kg:null,z:12}],[]);A.equal(q.st.ok,0);
+q=L.steigern(e('bodyweight-squat'),{k:0,ok:1,slow:false},[{r:12,kg:null,z:12}],[]);A.equal(q.st.ok,0);
+// mit Gewicht: nächstes Gewicht, sonst langsam; Tragen nur Zeit
+r=mach('goblet-squat',undefined,8,[8,12,16],8);A.equal(r.naechstes,12);A.equal(r.neu,'12 kg');A.equal(r.kg,8);
+r=mach('goblet-squat',undefined,8,[8],8);A.ok(r.st.slow);
+r=mach('suitcase-carry',undefined,10,[8],8);A.equal(Z('suitcase-carry',r),55);
+// einzelner Satz mit anderem Gewicht: Fortschritt bleibt beim Hauptgewicht
+const g3=[12,12,8].map(kg=>({r:12,kg,z:12}));r=L.steigern(e('goblet-squat'),{k:2,ok:1,slow:false},g3,[8,12]);A.deepEqual([r.kg,r.naechstes,r.st.k,r.st.ok],[12,12,2,0]);
+A.notEqual(L.schluessel(e('goblet-squat'),8),L.schluessel(e('goblet-squat'),12));A.equal(L.schluessel(e('plank'),null),'plank');
+r=mach('kettlebell-swing',undefined,8,[8],8);A.ok(!r.st.slow);
+// Seitstütz: gestreckte Beine, danach nur Zeit. Plank nur Zeit
+r=mach('side-plank',undefined,8);A.ok(r.st.slow);A.equal(r.neu,'mit gestreckten Beinen');r=mach('side-plank',r.st,10);A.equal(Z('side-plank',r),45);
+r=mach('plank',undefined,10);A.ok(!r.st.slow);A.equal(Z('plank',r),45);
+// Swing
+const t=(d)=>new Date(2026,10,d,12).getTime(),kh=d=>({t:t(d),art:'frei',u:[{id:'kettlebell-deadlift',s:[1,2,3].map(()=>({r:10,kg:8,z:10}))}]});
+A.ok(!L.swingStand([2,3,9,10,16,17].map(kh)).frei);A.ok(!L.swingStand([2,9,16,23,24].map(kh)).frei);A.ok(L.swingStand([2,3,9,10,16,23].map(kh)).frei);
+A.equal(L.wochenNr(t(8))+1,L.wochenNr(t(9))); // So 8.11. und Mo 9.11.2026
+// Rad-Plan
+const rad=(d,art,n=4)=>({t:t(d),art,u:Array(n)});A.equal(L.radStand([rad(2,'A',1)],t(5)).tag,'A');
+A.deepEqual(L.radStand([],t(5)).tag,'A');A.equal(L.radStand([rad(2,'A')],t(3)).warten,2);A.equal(L.radStand([rad(2,'A')],t(5)).warten,0);A.equal(L.radStand([rad(2,'A')],t(5)).tag,'B');
+// Sichern und Wiederherstellen
+const voll={...L.LEER(),log:[kh(2)],st:{'goblet-squat|12':L.frisch(),plank:L.frisch()},kg:{'goblet-squat':12}};
+A.deepEqual(L.pruefen(JSON.parse(JSON.stringify(voll)),ids),voll);
+for(const x of [null,{},[],{...voll,log:[{t:'<img>',art:'A',u:[]}]},{...voll,st:{fremd:L.frisch()}},{...voll,gew:{}},{...voll,kg:{'goblet-squat':'x'}},{...voll,lauf:{t:1}}])A.equal(L.pruefen(x,ids),null);
+for(const l of Object.values(RAD))for(const i of l)A.equal(e(i).g,'ohne');
+A.deepEqual(RAD.A.map(i=>e(i).n),['Kniebeuge','Beckenheben','Step-up','Dead Bug']);
+console.log('Alle Prüfungen bestanden');
