@@ -36,6 +36,11 @@ const RAD={"A": ["bodyweight-squat", "glute-bridge", "step-ups", "dead-bug"], "B
 "PA": ["dumbbell-hip-thrust", "bodyweight-reverse-lunge", "side-lying-hip-abduction", "dead-bug"], "PB": ["db-sumo-squat", "single-leg-glute-bridge", "glute-kickback", "plank"]};
 // Ohne Kurzhanteln nimmt der Plan diese Übungen
 const ERSATZ={"dumbbell-hip-thrust": "glute-bridge", "db-sumo-squat": "bodyweight-squat"};
+// Tagesplan: je Platz die erste Übung, für die das Gewicht da ist. Gibt es keine, bleibt der Platz leer
+const TAGESPLAN={
+GA:[['goblet-squat','db-sumo-squat','bodyweight-squat'],['kettlebell-deadlift','dumbbell-romanian-deadlift','glute-bridge'],['bodyweight-reverse-lunge'],['dead-bug']],
+GB:[['push-up'],['db-bench-press','one-arm-kettlebell-floor-press'],['dumbbell-shoulder-press','one-arm-kettlebell-shoulder-press'],['seated-dumbbell-tricep-extension','bench-dips']],
+GC:[['one-arm-kettlebell-row','single-arm-db-row'],['bicep-curl'],['bird-dog'],['side-plank']]};
 // Dehnen: t = Sekunden, seite = links und rechts, abw = Abweichung im Video, figur = Abweichung der Figur
 const DEHN={
 wade:{n:'Wade',b:'standing-calf-stretch',t:30,seite:true,yt:'GKO-pb2t11g',a:'Großer Schritt, das hintere Bein gestreckt, die Ferse bleibt am Boden. Das vordere Knie beugen, bis es in der hinteren Wade zieht. An der Wand abstützen geht auch.',abw:'',figur:'Achtung: Die Figur hebt hinten die Ferse. Bei dir bleibt sie am Boden.'},
@@ -48,4 +53,4 @@ knie:{n:'Knie zur Brust',b:'knee-to-chest-stretch',t:30,seite:true,yt:'iurfgOSnm
 drehen:{n:'Drehung im Liegen',b:'supine-spinal-twist',t:30,seite:true,yt:'XaBSlly3KdM',a:'Auf dem Rücken liegen, ein Knie anwinkeln und langsam zur anderen Seite sinken lassen. Arme ausbreiten, die Schultern bleiben am Boden.',abw:''},
 kind:{n:'Kindhaltung',b:'childs-pose',t:45,seite:false,yt:'HzsaXwNXjCs',a:'Knien, den Po Richtung Fersen setzen und den Oberkörper nach vorne ablegen. Arme lang nach vorne, ruhig atmen.',abw:''}};
 const ABLAUF={nach:{n:'Nach dem Training',l:['wade','vorne','hinten','huefte','brust']},ruecken:{n:'Für den unteren Rücken',l:['katze','knie','drehen','huefte','kind']}};
-if(typeof module!=="undefined")module.exports={UEB,RAD,ERSATZ,DEHN,ABLAUF};
+if(typeof module!=="undefined")module.exports={UEB,RAD,TAGESPLAN,ERSATZ,DEHN,ABLAUF};

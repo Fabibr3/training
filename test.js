@@ -1,4 +1,4 @@
-const A=require('assert'),L=require('./logik.js'),{UEB,RAD,ERSATZ,DEHN,ABLAUF}=require('./daten.js');
+const A=require('assert'),L=require('./logik.js'),{UEB,RAD,TAGESPLAN,ERSATZ,DEHN,ABLAUF}=require('./daten.js');
 const e=id=>UEB.find(x=>x.id===id),ids=UEB.map(x=>x.id);
 const mach=(id,st,n,gew=[],kg=null)=>{let g={st};for(let i=0;i<n;i++){const x=e(id),z=L.ziel(x,g.st);g=L.steigern(x,g.st,Array.from({length:x.s},()=>({r:z,kg,z})),gew)}return g};
 const Z=(id,r)=>L.ziel(e(id),r.st);
@@ -36,10 +36,16 @@ A.equal(L.radWoche([rad(2,'A',1),{...rad(3,'A'),art:'frei'}],t(4)),0);A.equal(L.
 const mus=[...new Set(UEB.map(x=>x.m))];A.deepEqual(Object.keys(L.PASST).sort(),[...mus].sort());
 for(const m of mus)A.ok(L.PASST[m].length===2&&L.PASST[m].every(x=>x!==m&&mus.includes(x)));
 A.equal(L.empfehlung('Bizeps',()=>true),'Rücken');A.equal(L.empfehlung('Bizeps',m=>m!=='Rücken'),'Trizeps');A.equal(L.empfehlung('Bizeps',()=>false),undefined);
-// Als Nächstes dran: nie Trainiertes zuerst, sonst das Älteste, heute und gestern macht Pause, vor dem ersten Training nichts
-const nd=(...l)=>L.naechster(l.map(([m,d])=>({m,t:d&&t(d)})),t(20))?.m;
-A.equal(nd(['a',0],['b',0]),undefined);A.equal(nd(['a',20],['b',0],['c',0]),'b');A.equal(nd(['a',15],['b',12],['c',19]),'b');A.equal(nd(['a',20],['b',19]),undefined);A.equal(nd(['a',18],['b',20]),'a');
-A.equal(L.naechster([{m:'a',t:0,geht:false},{m:'b',t:t(5),geht:true},{m:'c',t:t(20),geht:true}],t(20)).m,'b');A.equal(L.naechster([{m:'a',t:0,geht:false},{m:'c',t:t(20),geht:true}],t(20)).m,'a');
+// Tagesplan: reihum, jeder Muskel hat mindestens einen Tag Pause, nach drei Tagen ist Pause
+const TM=l=>new Set(l.u.map(u=>e(u.id).m)),TU=a=>TAGESPLAN[a].map(l=>({id:l[l.length-1]})),vs=(...l)=>L.vorschau(l,t(20),TM,TU).map(x=>x.art);
+const tu=(d,...i)=>({t:t(d),art:'frei',u:i.map(id=>({id}))});
+A.deepEqual(vs(),['GA','GB','GC',null,'GA','GB','GC']);
+A.deepEqual(vs(tu(20,'bodyweight-squat','glute-bridge','dead-bug')).slice(0,4),[null,'GB','GC',null]); // heute Bauch, Beine, Po: morgen etwas anderes
+A.equal(vs(tu(19,'bodyweight-squat','glute-bridge'))[0],'GB');A.equal(vs(tu(10,'bodyweight-squat'),tu(12,'push-up'),tu(8,'bird-dog'))[0],'GC');
+A.equal(vs(tu(20,'bicep-curl'))[0],'GA'); // eine einzelne Übung beendet den Tag nicht
+A.deepEqual(vs(tu(19,'bodyweight-squat','push-up','bird-dog')).slice(0,2),[null,'GA']);A.equal(vs(tu(17,'push-up','bench-dips'),tu(18,'bird-dog','plank'),tu(19,'bodyweight-squat','plank'))[0],null);
+for(const[a,l]of Object.entries(TAGESPLAN)){A.ok(l.filter(p=>p.some(i=>e(i).g==='ohne')).length>1,a);for(const i of l.flat())A.ok([...L.TAGMUS[a],'Rumpf'].includes(e(i).m),i)}
+A.deepEqual(Object.values(L.TAGMUS).flat().concat('Rumpf').sort(),[...mus].sort());A.ok(L.pruefen({...L.LEER(),log:[{...kh(2),art:'GC'}]},ids));
 // Dehnen: jede Übung hat Figur, Video und Text, und die Körperzeichnung kennt alle Muskeln
 for(const[k,x]of Object.entries(DEHN)){A.ok(require('fs').existsSync(`${__dirname}/bilder/${x.b}.webp`),k);A.ok(/^[\w-]{11}$/.test(x.yt)&&x.a&&x.t>0,k)}
 for(const x of Object.values(ABLAUF))for(const i of x.l)A.ok(DEHN[i],i);

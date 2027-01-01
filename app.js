@@ -67,19 +67,26 @@ const zeile=(e,wahl)=>{
 const swingText=()=>{const s=swingStand(D.log);return s.frei?'Antippen zum Freischalten':`Gesperrt. Zuerst Kreuzheben mit der Kettlebell: ${Math.min(6,s.mal)} von 6 Mal, in ${Math.min(4,s.wochen)} von 4 Wochen`};
 const gesternText=ms=>{const l=[...ms].filter(m=>{const t=zuletzt(m);return t&&vorTagen(t)<=1});return l.length?`${und(l)} hast du ${l.some(m=>vorTagen(zuletzt(m))===1)?'gestern':'heute'} schon trainiert. Ein Tag Pause tut gut.`:''};
 const mitHantel=()=>D.gew.Kurzhanteln.length>0;
-const planUeb=art=>RAD[art].map(i=>E[!mitHantel()&&ERSATZ[i]||i]);
-const titelVon=art=>{const p=planVon(art);return p?`${p.n}, Tag ${art.slice(-1)}`:'Training'};
+const planUeb=art=>TAGESPLAN[art]?TAGESPLAN[art].map(l=>l.map(i=>E[i]).find(e=>!mitGewicht(e)||D.gew[e.g].length)).filter(Boolean):RAD[art].map(i=>E[!mitHantel()&&ERSATZ[i]||i]);
+const titelVon=art=>{const p=planVon(art);return!p?'Training':p===PLAENE.ganz?p.n:`${p.n}, Tag ${art.slice(-1)}`};
 const morgenTag=n=>TAGE[(new Date().getDay()+n)%7];
 const planKarte=(v,extra='')=>{const p=planStand(D.log,Date.now(),PLAENE[v].tage);return b('v:'+v,`<span class="tx"><b>${titelVon(p.tag)}</b><small>${p.warten?`Pause bis ${morgenTag(p.warten)}`:'Fertiger Plan, geht ohne Geräte'}</small>${extra}</span>${ic('pfeil')}`,'radk')};
 function planSeite(v){
   const p=planStand(D.log,Date.now(),PLAENE[v].tage),l=planUeb(p.tag),tausch=RAD[p.tag].some(i=>ERSATZ[i]);
-  return`<main>${zurueck(titelVon(p.tag))}${p.warten?hinweis(`Zwischen zwei Tagen dieses Plans liegen zwei Tage Pause. Am ${morgenTag(p.warten)} geht es weiter.`):hinweis(gesternText(new Set(l.map(e=>e.m))))}${hinweis(fahrtText)}<div class="karte abst">${l.map(e=>zeile(e)).join('')}</div>${tausch&&!mitHantel()?`<p class="lead abst">Hast du Kurzhanteln? Dann wird der Plan wirksamer.</p>${b('hanteln','Kurzhanteln eintragen','neben')}`:''}</main>
+  return`<main>${zurueck(titelVon(p.tag))}${p.warten?hinweis(`Zwischen zwei Tagen dieses Plans liegen zwei Tage Pause. Am ${morgenTag(p.warten)} geht es weiter.`):hinweis(gesternText(new Set(l.map(e=>e.m))))}${hinweis(fahrtText)}<div class="karte abst">${l.map(e=>zeile(e)).join('')}</div>${tausch&&!mitHantel()?`<p class="lead abst">Hast du Kurzhanteln? Dann wird der Plan wirksamer.</p>${b('hanteln:po','Kurzhanteln eintragen','neben')}`:''}</main>
   <div class="unten">${b('los:'+p.tag,`${p.warten?'Trotzdem starten':'Starten'}, ca. ${minuten(l)} Min.`,'haupt')}</div>`;
 }
 // Vorschlag für den zweiten Muskel: nicht heute oder gestern trainiert, und es gibt eine Übung mit den gewählten Geräten
 const dazu=()=>{if(S.mus.size!==1)return'';const m=empfehlung([...S.mus][0],x=>gibt(x).length&&!(zuletzt(x)&&vorTagen(zuletzt(x))<=1));return m?b('mus:'+m,`${ic('plus')}<span>Passt gut dazu: <b>${m}</b></span>`,'neben breit dazu'):''};
-// Damit mit der Zeit der ganze Körper drankommt
-const dran=()=>{const x=naechster(MUS.map(m=>({m,t:zuletzt(m),geht:gibt(m).length>0})),Date.now());return x?b('mus:'+x.m,`<span class="tx"><small>Als Nächstes dran</small><b>${x.m==='Rumpf'?'Rumpf (Bauch)':x.m}</b><small>${x.t?`zuletzt ${wann(x.t)}`:'noch nie trainiert'}</small></span><span class="haken">${S.mus.has(x.m)?ic('ok'):''}</span>`,'radk dran',`aria-pressed="${S.mus.has(x.m)}"`):''};
+// Tagesplan: was heute dran ist und was danach kommt
+const plan=()=>{const w=vorschau(D.log,Date.now(),muskelnVon,planUeb),h=w.find(x=>x.art)||{n:0,art:'GA'};return{w,...h,dann:w.find(x=>x.art&&x.n>h.n),fertig:D.log.some(l=>l.u.length>1&&vorTagen(l.t)===0)}};
+const tagName=n=>n===0?'Heute':n===1?'Morgen':morgenTag(n);
+const musText=ms=>und([...new Set(ms)].map(m=>m==='Rumpf'?'Bauch':m)),planMus=art=>musText(planUeb(art).map(e=>e.m));
+function heute(){
+  const p=plan(),l=planUeb(p.art),t=(k,g,u)=>b('v:ganz',`<span class="tx"><small>${k}</small><b>${g}</b><small>${u}</small></span>${ic('pfeil')}`,'hk');
+  return`<section class="heute">${p.n?t(p.fertig?'Für heute fertig':'Heute ist Pause',`${tagName(p.n)}: ${planMus(p.art)}`,'Dehnen geht auch heute')+b('v:dehnen','Dehnen und Nadelmatte','neben breit'):
+    t('Heute dran',planMus(p.art),`${l.length} Übungen, ca. ${minuten(l)} Min.${p.dann?`<br>${tagName(p.dann.n)}: ${planMus(p.dann.art)}`:''}`)+b('los:'+p.art,'Starten','haupt')}</section>`;
+}
 const dehnSchritte=k=>ABLAUF[k].l.flatMap(i=>DEHN[i].seite?[{i,s:'Linke Seite'},{i,s:'Rechte Seite'}]:[{i,s:''}]);
 const dehnMin=k=>Math.round(dehnSchritte(k).reduce((n,x)=>n+DEHN[x.i].t+VORLAUF,0)/60);
 const dehnFig=(e,c='')=>`<div class="fig ${c}"><img src="bilder/${e.b}.webp" alt="${e.n}" width="512" height="512"></div>`;
@@ -87,8 +94,8 @@ const fahrtText='Morgen eine harte Radfahrt? Dann lass Beine und Po heute aus.';
 
 const R={
 start(){
-  return`<main><h1>Was trainierst du?</h1><p class="lead">Du kannst auch mehrere Muskeln kombinieren.</p>${hinweis(meldung)}<div class="zwei"><section class="links">${koerper(S.mus,true)}</section><section>
-  ${dran()}<div class="muskeln">${MUS.map(m=>b('mus:'+m,`<b>${m}</b><small>${wann(zuletzt(m))}</small>`,'muskel',`aria-pressed="${S.mus.has(m)}"`)).join('')}</div>
+  return`<main><h1>Dein Training</h1>${hinweis(meldung)}${heute()}<h2>Oder selbst aussuchen</h2><p class="lead">Du kannst auch mehrere Muskeln kombinieren.</p><div class="zwei"><section class="links">${koerper(S.mus,true)}</section><section>
+  <div class="muskeln">${MUS.map(m=>b('mus:'+m,`<b>${m}</b><small>${wann(zuletzt(m))}</small>`,'muskel',`aria-pressed="${S.mus.has(m)}"`)).join('')}</div>
   ${planKarte('rad',wochenziel())}${planKarte('po')}${b('v:dehnen',`<span class="tx"><b>Dehnen und Nadelmatte</b><small>Auch für den unteren Rücken</small></span>${ic('pfeil')}`,'radk')}</section></div></main>
   ${S.mus.size?`<div class="unten">${dazu()}${b('v:liste',`Weiter mit ${S.mus.size>2?S.mus.size+' Muskeln':und([...S.mus])}`,'haupt')}</div>`:''}${nav()}`},
 liste(){
@@ -98,6 +105,12 @@ liste(){
   ${hinweis(gesternText(S.mus))}${S.mus.has('Beine')||S.mus.has('Po')?hinweis(fahrtText):''}
   ${ms.map(m=>{const l=gibt(m);return`<h2>${m}</h2>`+(l.length?`<div class="karte">${l.map(e=>zeile(e,true)).join('')}</div>`:hinweis(`Für ${m} gibt es damit keine Übung. Es geht mit: ${[...new Set(UEB.filter(e=>e.m===m).map(e=>GN[e.g]))].join(' oder ')}.`))}).join('')}</main>
   <div class="unten">${b('los:frei',n.length?`${n.length} ${n.length===1?'Übung':'Übungen'} starten, ca. ${minuten(n)} Min.`:'Hake eine Übung an','haupt',n.length?'':'disabled')}</div>`},
+ganz(){
+  const p=plan(),l=planUeb(p.art),da=Object.keys(TAGMUS).flatMap(planUeb).map(e=>e.m),fehlt=MUS.filter(m=>!da.includes(m));
+  return`<main>${zurueck(p.n?`${tagName(p.n)}: ${planMus(p.art)}`:planMus(p.art))}${p.n?hinweis(p.fertig?'Für heute hast du schon trainiert. Deine Muskeln brauchen jetzt Pause.':'Heute ist Pause. In der Pause werden deine Muskeln stärker.'):''}${p.art==='GA'&&!p.n?hinweis(fahrtText):''}<div class="karte abst">${l.map(e=>zeile(e)).join('')}</div>
+  ${fehlt.length?`<p class="lead abst">Hast du Kurzhanteln? Trag sie ein, dann ${fehlt.length>1?'sind':'ist'} auch ${und(fehlt)} dabei.</p>${b('hanteln:ganz','Kurzhanteln eintragen','neben')}`:''}
+  <h2>So geht es weiter</h2><p class="lead">Du musst nicht jeden Tag trainieren. Lässt du einen Tag aus, wartet der Plan auf dich.</p><ul class="verl">${p.w.map(x=>`<li><b class="wtag">${tagName(x.n)}</b><span>${x.art?planMus(x.art):!x.n&&p.fertig?'Schon trainiert':'Pause'}</span></li>`).join('')}</ul></main>
+  <div class="unten">${b('los:'+p.art,`${p.n?'Trotzdem starten':'Starten'}, ca. ${minuten(l)} Min.`,'haupt')}</div>`},
 rad:()=>planSeite('rad'),po:()=>planSeite('po'),
 dehnen(){
   const karte=(k,t,u)=>b('dehn:'+k,`<span class="tx"><b>${t}</b><small>${u}</small></span>${ic('pfeil')}`,'radk');
@@ -128,7 +141,7 @@ gewichte(){
 training(){
   const l=D.lauf,e=E[l.ids[l.i]],titel=titelVon(l.art);
   const kopf=`<header class="tkopf">${b('ende',ic('zu'),'rund','aria-label="Training beenden"')}<span>${titel}</span><span>${l.warm?'':`${l.i+1} von ${l.ids.length}`}</span></header>${S.wach?'':!l.warm?'<p class="lead">Der Bildschirm kann von selbst ausgehen.</p>':hinweis('Der Bildschirm kann von selbst ausgehen. Die Zeit läuft trotzdem richtig weiter. Länger an bleibt er mit: Einstellungen, Anzeige &amp; Helligkeit, Automatische Sperre.')}${hinweis(meldung)}`;
-  if(l.warm)return`<main class="tr">${kopf}<section class="mitte"><h1>Aufwärmen</h1><p class="riesig" data-t>${uhrT(l.bis-Date.now())}</p><p>Locker auf der Stelle gehen, Hüfte und Schultern kreisen, 10 halbe Kniebeugen.</p><p class="lead">Bei Schmerzen aufhören und abklären lassen.</p>${b('warm','Aufgewärmt, los geht’s','haupt')}</section></main>`;
+  if(l.warm)return`<main class="tr">${kopf}<section class="mitte"><h1>Aufwärmen</h1><p class="riesig" data-t>${uhrT(l.bis-Date.now())}</p><p>Locker auf der Stelle gehen, Hüfte und Schultern kreisen, 10 halbe Kniebeugen.</p><p class="lead">Bei Schmerzen aufhören und abklären lassen.</p>${b('warm','Aufgewärmt, los geht’s','haupt')}<h2>Das trainierst du</h2><div class="karte liste">${l.ids.map(i=>zeile(E[i])).join('')}</div></section></main>`;
   const dn=(l.s[e.id]||[]).length;
   if(l.bis)return`<main class="tr">${kopf}<section class="mitte"><h1>Pause</h1><p class="riesig" data-t>${uhrT(l.bis-Date.now())}</p><div class="danach">${fig(e,'klein')}<span>Danach: <b>${e.n}</b><br>Satz ${dn+1} von ${e.s}</span></div>${b('weiter','Pause überspringen','haupt')}</section></main>`;
   const kg=l.kg[e.id]??null,s=st(e,kg),z=ziel(e,s),r=S.r??z,slow=s?.slow,neu=neuFuerMich(e)&&!dn;
@@ -142,8 +155,8 @@ training(){
   <div class="neben2">${e.sek?b('halt',S.halt?'Zeit stoppen':'Zeit mitlaufen lassen','neben'):''}${neu&&!S.vid?'':b('vid',S.vid?ic('zu')+'Video schließen':ic('play')+'Video ansehen','neben')}${b('tip',S.tip?'Anleitung schließen':'So geht es','neben',`aria-expanded="${S.tip}"`)}</div>
   ${S.tip?`<div class="anl"><p>${e.a}</p><p><b>Häufige Fehler:</b> ${e.f}</p></div>`:''}${b('aus','Übung auslassen','link')}</div></div></main>`},
 fertig(){
-  const x=S.erg;
-  return`<main class="tr"><section class="mitte"><h1>Geschafft!</h1><p>${x.n} ${x.n===1?'Übung':'Übungen'}, ${x.s} ${x.s===1?'Satz':'Sätze'}. Alles ist gespeichert.</p>${x.rad?`<p>${wochenziel()}</p>`:''}${hinweis(meldung)}${x.neu.length?`<h2>Nächstes Mal</h2><ul class="neu">${x.neu.map(([n,t])=>`<li><b>${n}</b>${t}</li>`).join('')}</ul>`:''}${b('v:start','Fertig','haupt')}${b('dehn:nach',`Jetzt dehnen, ca. ${dehnMin('nach')} Min.`,'neben breit')}</section></main>`},
+  const x=S.erg,d=vorschau(D.log,new Date().setHours(36,0,0,0),muskelnVon,planUeb).find(y=>y.art); // ab morgen, heute kommt nichts mehr dazu
+  return`<main class="tr"><section class="mitte"><h1>Geschafft!</h1><p>${x.n} ${x.n===1?'Übung':'Übungen'}, ${x.s} ${x.s===1?'Satz':'Sätze'}. Alles ist gespeichert.</p>${x.rad?`<p>${wochenziel()}</p>`:''}${hinweis(meldung)}${x.neu.length?`<h2>Nächstes Mal</h2><ul class="neu">${x.neu.map(([n,t])=>`<li><b>${n}</b>${t}</li>`).join('')}</ul>`:''}${d?`<p>${tagName(d.n+1)} dran: <b>${planMus(d.art)}</b></p>`:''}${b('v:start','Fertig','haupt')}${b('dehn:nach',`Jetzt dehnen, ca. ${dehnMin('nach')} Min.`,'neben breit')}</section></main>`},
 fortschritt(){
   const l=fortschritt(D.log).sort((a,b)=>IDS.indexOf(a.id)-IDS.indexOf(b.id)),auf=x=>['kg','schwerer','mal'].includes(x.wie),vgl=l.filter(x=>x.n>1),gut=l.filter(auf);
   const oben=!l.length?'Nach deinem ersten Training steht es hier.':!vgl.length?'Das sind deine Startwerte. Ab dem zweiten Mal siehst du bei jeder Übung, was sich verändert hat.':!gut.length?'Gerade ist keine Übung besser als am Anfang. Das kommt vor, bleib dran.':`<b>${gut.length} von ${vgl.length} ${vgl.length===1?'Übung':'Übungen'}</b> ${gut.length===1?'geht':'gehen'} schon besser als am Anfang.`;
@@ -152,7 +165,7 @@ verlauf(){
   const w=wochenNr(Date.now()),an=new Set(D.log.filter(l=>wochenNr(l.t)===w).flatMap(l=>[...muskelnVon(l)])),fehlt=MUS.filter(m=>!an.has(m));
   const l=[...D.log].sort((a,b)=>b.t-a.t);
   return`<main><h1>Diese Woche</h1>${hinweis(meldung)}<div class="zwei"><section class="links">${koerper(an)}<p class="lead">${!fehlt.length?'Alle Muskeln trainiert.':fehlt.length===8?'Diese Woche noch nichts trainiert.':`Noch nicht trainiert: ${und(fehlt)}.`}</p></section><section>
-  ${l.length?`<ul class="verl">${l.map(x=>{const d=new Date(x.t);return`<li><time datetime="${d.toISOString()}">${TAGE[d.getDay()].slice(0,2)}<span>${d.getDate()}.${d.getMonth()+1}.</span></time><div><b>${x.art==='frei'?und([...muskelnVon(x)]):titelVon(x.art)}</b><p>${x.u.map(u=>zeileV(u)).join('<br>')}</p></div></li>`}).join('')}</ul>`:'<p class="lead">Nach deinem ersten Training steht es hier.</p>'}
+  ${l.length?`<ul class="verl">${l.map(x=>{const d=new Date(x.t);return`<li><time datetime="${d.toISOString()}">${TAGE[d.getDay()].slice(0,2)}<span>${d.getDate()}.${d.getMonth()+1}.</span></time><div><b>${TAGMUS[x.art]?musText(muskelnVon(x)):x.art==='frei'?und([...muskelnVon(x)]):titelVon(x.art)}</b><p>${x.u.map(u=>zeileV(u)).join('<br>')}</p></div></li>`}).join('')}</ul>`:'<p class="lead">Nach deinem ersten Training steht es hier.</p>'}
   <div class="neben2">${b('gewichte','Meine Gewichte','neben')}${b('sichern','Verlauf sichern','neben')}${b('zurueckholen','Wiederherstellen','neben')}</div><p class="lead">Dein Verlauf liegt nur auf diesem Gerät. Sichere ihn ab und zu als Datei, am iPhone zum Beispiel in iCloud Drive.</p>
   <p class="quelle">Figuren: <a href="https://repdb.co" target="_blank" rel="noopener">Exercise data by RepDB (repdb.co)</a><br>Muskelzeichnung: <a href="https://github.com/crmapache/js-rich-body-highlighter" target="_blank" rel="noopener">js-rich-body-highlighter</a></p></section></div></main>${nav()}`}
 };
@@ -242,7 +255,7 @@ const A={
   gewichte:()=>{S.danach='';S.v='gewichte'},gew:(g,x)=>{dreh(D.gew[g],+x)},
   andere:g=>{const x=prompt('Welches Gewicht in kg?');if(x===null)return;const n=Math.round(parseFloat(x.replace(',','.'))*100)/100;if(!(n>0&&n<=200))return alert('Bitte eine Zahl zwischen 0,5 und 200 eingeben.');if(!D.gew[g].includes(n))D.gew[g].push(n)},
   gewfertig:()=>{const a=S.danach;if(a!=='frei'){S.v=a||'verlauf';return}const f=[...new Set(gewaehlt().filter(e=>mitGewicht(e)&&!D.gew[e.g].length).map(e=>GN[e.g]))];if(f.length)return alert(`Tipp zuerst mindestens ein Gewicht an für: ${und(f)}.`);starte(a)},
-  hanteln:()=>{S.danach='po';S.v='gewichte'},los:starte,warm:()=>{D.lauf.warm=false;D.lauf.bis=0},weiter:()=>{D.lauf.bis=0},
+  hanteln:v=>{S.danach=v;S.v='gewichte'},los:starte,warm:()=>{D.lauf.warm=false;D.lauf.bis=0},weiter:()=>{D.lauf.bis=0},
   r:x=>{const e=E[D.lauf.ids[D.lauf.i]];if(S.halt)return;S.r=Math.max(1,(S.r??ziel(e,st(e,D.lauf.kg[e.id])))+x*(e.sek?5:1))},
   kg:x=>{const l=D.lauf,e=E[l.ids[l.i]],g=[...new Set([...D.gew[e.g],l.kg[e.id]])].sort((a,b)=>a-b),n=g[g.indexOf(l.kg[e.id])+ +x];if(n){l.kg[e.id]=n;S.r=null}},
   satz:()=>{const l=D.lauf,e=E[l.ids[l.i]],kg=l.kg[e.id],z=ziel(e,st(e,kg));(l.s[e.id]??=[]).push({r:S.r??z,kg,z});Object.assign(S,{r:null,halt:0,vid:false});if(l.s[e.id].length>=e.s){naechste();if(!D.lauf)return}l.bis=Date.now()+(mitGewicht(e)?9e4:6e4)},
@@ -256,7 +269,7 @@ const A={
   sichern,zurueckholen
 };
 // Neue Seiten gleiten herein: weiter von rechts, zurück von links
-const TIEFE={start:0,fortschritt:1,verlauf:2,liste:3,rad:3,po:3,dehnen:3,dehnplan:4,dehnlauf:5,dehnfertig:6,gewichte:4,training:5,fertig:6};
+const TIEFE={start:0,fortschritt:1,verlauf:2,liste:3,rad:3,po:3,ganz:3,dehnen:3,dehnplan:4,dehnlauf:5,dehnfertig:6,gewichte:4,training:5,fertig:6};
 const wo=()=>[S.v,D.lauf?.i,!!D.lauf?.bis,D.lauf?.warm,S.dl?.i].join();
 let letzte=null;
 function gleiten(){

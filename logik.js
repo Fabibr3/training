@@ -34,8 +34,8 @@ function swingStand(log){
   const mal=l.length,wochen=new Set(l.map(x=>wochenNr(x.t))).size;
   return{mal,wochen,frei:mal>=6&&wochen>=4};
 }
-// Fertige Pläne mit zwei Tagen im Wechsel
-const PLAENE={rad:{n:'Rad-Plan',tage:['A','B']},po:{n:'Po, Beine und Bauch',tage:['PA','PB']}};
+// Fertige Pläne. rad und po haben zwei Tage im Wechsel, ganz rechnet mit tagesplan()
+const PLAENE={rad:{n:'Rad-Plan',tage:['A','B']},po:{n:'Po, Beine und Bauch',tage:['PA','PB']},ganz:{n:'Tagesplan',tage:['GA','GB','GC']}};
 const planVon=art=>Object.values(PLAENE).find(p=>p.tage.includes(art));
 function planStand(log,jetzt,tage){
   const l=log.filter(x=>tage.includes(x.art)).sort((a,b)=>b.t-a.t)[0];
@@ -49,9 +49,24 @@ const radWoche=(log,jetzt)=>new Set(log.filter(l=>PLAENE.rad.tage.includes(l.art
 // Was gut zusammenpasst: zuerst der Muskel, der bei denselben Übungen ohnehin mithilft, sonst einer, der noch frisch ist
 const PASST={Beine:['Po','Rumpf'],Po:['Beine','Rumpf'],Brust:['Trizeps','Schultern'],Rücken:['Bizeps','Rumpf'],Schultern:['Trizeps','Rumpf'],Bizeps:['Rücken','Trizeps'],Trizeps:['Brust','Schultern'],Rumpf:['Po','Schultern']};
 const empfehlung=(m,geht)=>PASST[m].find(geht);
-// Als Nächstes dran: der Muskel, der am längsten nicht dran war. Heute und gestern Trainiertes macht Pause.
-// muskeln: [{m,t,geht}], t = letztes Training oder 0, geht = es gibt Übungen für die gewählten Geräte (kommt zuerst). Bei Gleichstand gilt die Reihenfolge der Liste.
-const naechster=(muskeln,jetzt)=>muskeln.some(x=>x.t)?muskeln.filter(x=>!x.t||tagNr(jetzt)-tagNr(x.t)>1).reduce((a,x)=>!a||(!!x.geht===!!a.geht?tagNr(x.t)<tagNr(a.t):x.geht)?x:a,null):null;
+// Tagesplan: dran ist der Tag, dessen Muskeln am längsten Pause hatten. Es zählt jedes Training, auch frei gewählte und andere Pläne.
+const TAGMUS={GA:['Beine','Po'],GB:['Brust','Schultern','Trizeps'],GC:['Rücken','Bizeps']};
+// Pause ist nach drei Trainingstagen hintereinander und wenn alles erst heute oder gestern dran war.
+function tagesplan(log,tag,muskeln){
+  const voll=new Set(log.filter(l=>l.u.length>1).map(l=>tagNr(l.t)));
+  if(voll.has(tag)||[1,2,3].every(n=>voll.has(tag-n)))return null;
+  return Object.entries(TAGMUS).map(([art,ms])=>({art,vor:tag-Math.max(...log.filter(l=>ms.some(m=>muskeln(l).has(m))).map(l=>tagNr(l.t)))}))
+    .filter(x=>x.vor>1).reduce((a,x)=>!a||x.vor>a.vor?x:a,null)?.art??null;
+}
+// Heute und die nächsten sechs Tage, wenn jeden Tag nach Plan trainiert wird. uebungen(art) liefert [{id}]
+function vorschau(log,jetzt,muskeln,uebungen){
+  const d=new Date(jetzt),l=[...log];
+  return Array.from({length:7},(_,n)=>{
+    const t=new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,12).getTime(),art=tagesplan(l,tagNr(t),muskeln);
+    if(art)l.push({t,art,u:uebungen(art)});
+    return{n,art};
+  });
+}
 // Erstes und letztes Training je Übung. Es zählt der beste Satz mit dem Gewicht, das an dem Tag am öftesten dran war.
 function fortschritt(log){
   const o={};
@@ -78,4 +93,4 @@ function pruefen(o,ids){
     return{v:1,log:o.log,st:o.st,kg:o.kg,gew:o.gew,ger:o.ger,swing:o.swing,lauf:l||null};
   }catch{return null}
 }
-if(typeof module!=='undefined')module.exports={GER,LEER,frisch,schluessel,tagNr,wochenNr,ziel,steigern,swingStand,planStand,PLAENE,planVon,radWoche,RADZIEL,fortschritt,PASST,empfehlung,naechster,pruefen,mitGewicht};
+if(typeof module!=='undefined')module.exports={GER,LEER,frisch,schluessel,tagNr,wochenNr,ziel,steigern,swingStand,planStand,PLAENE,planVon,radWoche,RADZIEL,fortschritt,PASST,empfehlung,TAGMUS,vorschau,pruefen,mitGewicht};
