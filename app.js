@@ -39,16 +39,19 @@ const muskelnVon=l=>new Set(l.u.map(u=>E[u.id].m));
 const zuletzt=m=>D.log.reduce((t,l)=>muskelnVon(l).has(m)?Math.max(t,l.t):t,0);
 const vorTagen=t=>tagNr(Date.now())-tagNr(t);
 const wann=t=>{if(!t)return'noch nie';const d=vorTagen(t);return d<=0?'heute':d===1?'gestern':`vor ${d} Tagen`};
-const gibt=m=>UEB.filter(e=>e.m===m&&D.ger.includes(e.g)).sort((a,b)=>b.top-a.top);
+const hatGew=()=>D.gew.Kettlebell.length+D.gew.Kurzhanteln.length>0;
+// Reihenfolge: Geräte mit eingetragenem Gewicht, ohne Geräte, übrige Geräte
+const rang=e=>!mitGewicht(e)?1:D.gew[e.g].length?0:2;
+const gibt=m=>UEB.filter(e=>e.m===m&&D.ger.includes(e.g)).sort((a,b)=>rang(a)-rang(b)||b.top-a.top);
 const gesperrt=e=>e.id==='kettlebell-swing'&&!D.swing;
 const neuFuerMich=e=>!D.log.some(l=>l.u.some(u=>u.id===e.id));
 const st=(e,kg)=>D.st[schluessel(e,kg)];
 const startKg=e=>{if(!mitGewicht(e))return null;const g=[...D.gew[e.g]].sort((a,b)=>a-b),k=D.kg[e.id];return k&&g.includes(k)?k:g[0]??null};
 const minuten=l=>Math.round(5+l.reduce((n,e)=>n+e.s*((e.seite?80:45)+(mitGewicht(e)?90:60)),0)/60);
 const gewaehlt=()=>MUS.flatMap(m=>S.mus.has(m)?gibt(m):[]).filter(e=>S.sel.has(e.id));
-function vorwahl(){ // die beste Übung je Muskel ist schon angehakt
+function vorwahl(){ // die beste Übung je Muskel ist schon angehakt, aber nur eine, für die alles da ist
   S.sel.forEach(i=>{const e=E[i];if(!S.mus.has(e.m)||!D.ger.includes(e.g)||gesperrt(e))S.sel.delete(i)});
-  S.mus.forEach(m=>{const l=gibt(m).filter(e=>!gesperrt(e));if(l.length&&!l.some(e=>S.sel.has(e.id)))S.sel.add(l[0].id)});
+  S.mus.forEach(m=>{const l=gibt(m).filter(e=>!gesperrt(e));if(l.length&&rang(l[0])<2&&!l.some(e=>S.sel.has(e.id)))S.sel.add(l[0].id)});
 }
 
 const wochenziel=()=>{const n=radWoche(D.log,Date.now());return`<span class="ziel"><span class="punkte" aria-hidden="true">${Array.from({length:RADZIEL},(_,i)=>`<i class="${i<n?'an':''}"></i>`).join('')}</span>${n>=RADZIEL?'Wochenziel geschafft':`${n} von ${RADZIEL} Rad-Tagen diese Woche`}</span>`};
@@ -66,14 +69,15 @@ const zeile=(e,wahl)=>{
 };
 const swingText=()=>{const s=swingStand(D.log);return s.frei?'Antippen zum Freischalten':`Gesperrt. Zuerst Kreuzheben mit der Kettlebell: ${Math.min(6,s.mal)} von 6 Mal, in ${Math.min(4,s.wochen)} von 4 Wochen`};
 const gesternText=ms=>{const l=[...ms].filter(m=>{const t=zuletzt(m);return t&&vorTagen(t)<=1});return l.length?`${und(l)} hast du ${l.some(m=>vorTagen(zuletzt(m))===1)?'gestern':'heute'} schon trainiert. Ein Tag Pause tut gut.`:''};
-const mitHantel=()=>D.gew.Kurzhanteln.length>0;
-const planUeb=art=>TAGESPLAN[art]?TAGESPLAN[art].map(l=>l.map(i=>E[i]).find(e=>!mitGewicht(e)||D.gew[e.g].length)).filter(Boolean):RAD[art].map(i=>E[!mitHantel()&&ERSATZ[i]||i]);
+const planUeb=art=>PLAN[art].map(l=>l.map(i=>E[i]).find(e=>!mitGewicht(e)||D.gew[e.g].length)).filter(Boolean);
+// Solange kein Gewicht eingetragen ist, gehen die Pläne nur ohne Geräte
+const gewFrage=v=>hatGew()?'':`<p class="lead abst">Hast du Kurzhanteln oder eine Kettlebell? Trag sie ein, dann trainierst du fast nur noch mit Gewicht.</p>${b('eintragen:'+v,'Gewichte eintragen','neben')}`;
 const titelVon=art=>{const p=planVon(art);return!p?'Training':p===PLAENE.ganz?p.n:`${p.n}, Tag ${art.slice(-1)}`};
 const morgenTag=n=>TAGE[(new Date().getDay()+n)%7];
-const planKarte=(v,extra='')=>{const p=planStand(D.log,Date.now(),PLAENE[v].tage);return b('v:'+v,`<span class="tx"><b>${titelVon(p.tag)}</b><small>${p.warten?`Pause bis ${morgenTag(p.warten)}`:'Fertiger Plan, geht ohne Geräte'}</small>${extra}</span>${ic('pfeil')}`,'radk')};
+const planKarte=(v,extra='')=>{const p=planStand(D.log,Date.now(),PLAENE[v].tage);return b('v:'+v,`<span class="tx"><b>${titelVon(p.tag)}</b><small>${p.warten?`Pause bis ${morgenTag(p.warten)}`:'Fertiger Plan, geht auch ohne Geräte'}</small>${extra}</span>${ic('pfeil')}`,'radk')};
 function planSeite(v){
-  const p=planStand(D.log,Date.now(),PLAENE[v].tage),l=planUeb(p.tag),tausch=RAD[p.tag].some(i=>ERSATZ[i]);
-  return`<main>${zurueck(titelVon(p.tag))}${p.warten?hinweis(`Zwischen zwei Tagen dieses Plans liegen zwei Tage Pause. Am ${morgenTag(p.warten)} geht es weiter.`):hinweis(gesternText(new Set(l.map(e=>e.m))))}${hinweis(fahrtText)}<div class="karte abst">${l.map(e=>zeile(e)).join('')}</div>${tausch&&!mitHantel()?`<p class="lead abst">Hast du Kurzhanteln? Dann wird der Plan wirksamer.</p>${b('hanteln:po','Kurzhanteln eintragen','neben')}`:''}</main>
+  const p=planStand(D.log,Date.now(),PLAENE[v].tage),l=planUeb(p.tag);
+  return`<main>${zurueck(titelVon(p.tag))}${p.warten?hinweis(`Zwischen zwei Tagen dieses Plans liegen zwei Tage Pause. Am ${morgenTag(p.warten)} geht es weiter.`):hinweis(gesternText(new Set(l.map(e=>e.m))))}${hinweis(fahrtText)}<div class="karte abst">${l.map(e=>zeile(e)).join('')}</div>${gewFrage(v)}</main>
   <div class="unten">${b('los:'+p.tag,`${p.warten?'Trotzdem starten':'Starten'}, ca. ${minuten(l)} Min.`,'haupt')}</div>`;
 }
 // Vorschlag für den zweiten Muskel: nicht heute oder gestern trainiert, und es gibt eine Übung mit den gewählten Geräten
@@ -85,7 +89,7 @@ const musText=ms=>und([...new Set(ms)].map(m=>m==='Rumpf'?'Bauch':m)),planMus=ar
 function heute(){
   const p=plan(),l=planUeb(p.art),t=(k,g,u)=>b('v:ganz',`<span class="tx"><small>${k}</small><b>${g}</b><small>${u}</small></span>${ic('pfeil')}`,'hk');
   return`<section class="heute">${p.n?t(p.fertig?'Für heute fertig':'Heute ist Pause',`${tagName(p.n)}: ${planMus(p.art)}`,'Dehnen geht auch heute')+b('v:dehnen','Dehnen und Nadelmatte','neben breit'):
-    t('Heute dran',planMus(p.art),`${l.length} Übungen, ca. ${minuten(l)} Min.${p.dann?`<br>${tagName(p.dann.n)}: ${planMus(p.dann.art)}`:''}`)+b('los:'+p.art,'Starten','haupt')}</section>`;
+    t('Heute dran',planMus(p.art),`${l.length} Übungen, ca. ${minuten(l)} Min.${p.dann?`<br>${tagName(p.dann.n)}: ${planMus(p.dann.art)}`:''}`)+b('los:'+p.art,'Starten','haupt')}</section>${hatGew()?'':b('eintragen:start','Gewichte eintragen, dann trainierst du mit Gerät','neben breit')}`;
 }
 const dehnSchritte=k=>ABLAUF[k].l.flatMap(i=>DEHN[i].seite?[{i,s:'Linke Seite'},{i,s:'Rechte Seite'}]:[{i,s:''}]);
 const dehnMin=k=>Math.round(dehnSchritte(k).reduce((n,x)=>n+DEHN[x.i].t+VORLAUF,0)/60);
@@ -102,13 +106,13 @@ liste(){
   vorwahl();
   const n=gewaehlt(),ms=MUS.filter(m=>S.mus.has(m));
   return`<main>${zurueck(ms.length>2?`${ms.length} Muskeln`:und(ms))}<div class="chips" role="group" aria-label="Womit?">${chips(GER,g=>D.ger.includes(g),'ger',g=>GN[g])}</div>
-  ${hinweis(gesternText(S.mus))}${S.mus.has('Beine')||S.mus.has('Po')?hinweis(fahrtText):''}
+  ${hinweis(gesternText(S.mus))}${S.mus.has('Beine')||S.mus.has('Po')?hinweis(fahrtText):''}${gewFrage('liste')}
   ${ms.map(m=>{const l=gibt(m);return`<h2>${m}</h2>`+(l.length?`<div class="karte">${l.map(e=>zeile(e,true)).join('')}</div>`:hinweis(`Für ${m} gibt es damit keine Übung. Es geht mit: ${[...new Set(UEB.filter(e=>e.m===m).map(e=>GN[e.g]))].join(' oder ')}.`))}).join('')}</main>
   <div class="unten">${b('los:frei',n.length?`${n.length} ${n.length===1?'Übung':'Übungen'} starten, ca. ${minuten(n)} Min.`:'Hake eine Übung an','haupt',n.length?'':'disabled')}</div>`},
 ganz(){
-  const p=plan(),l=planUeb(p.art),da=Object.keys(TAGMUS).flatMap(planUeb).map(e=>e.m),fehlt=MUS.filter(m=>!da.includes(m));
+  const p=plan(),l=planUeb(p.art);
   return`<main>${zurueck(p.n?`${tagName(p.n)}: ${planMus(p.art)}`:planMus(p.art))}${p.n?hinweis(p.fertig?'Für heute hast du schon trainiert. Deine Muskeln brauchen jetzt Pause.':'Heute ist Pause. In der Pause werden deine Muskeln stärker.'):''}${p.art==='GA'&&!p.n?hinweis(fahrtText):''}<div class="karte abst">${l.map(e=>zeile(e)).join('')}</div>
-  ${fehlt.length?`<p class="lead abst">Hast du Kurzhanteln? Trag sie ein, dann ${fehlt.length>1?'sind':'ist'} auch ${und(fehlt)} dabei.</p>${b('hanteln:ganz','Kurzhanteln eintragen','neben')}`:''}
+  ${gewFrage('ganz')}
   <h2>So geht es weiter</h2><p class="lead">Du musst nicht jeden Tag trainieren. Lässt du einen Tag aus, wartet der Plan auf dich.</p><ul class="verl">${p.w.map(x=>`<li><b class="wtag">${tagName(x.n)}</b><span>${x.art?planMus(x.art):!x.n&&p.fertig?'Schon trainiert':'Pause'}</span></li>`).join('')}</ul></main>
   <div class="unten">${b('los:'+p.art,`${p.n?'Trotzdem starten':'Starten'}, ca. ${minuten(l)} Min.`,'haupt')}</div>`},
 rad:()=>planSeite('rad'),po:()=>planSeite('po'),
@@ -252,10 +256,10 @@ const A={
   v:x=>{S.v=x},mus:x=>{S.mus.has(x)?S.mus.delete(x):S.mus.add(x)},ger:x=>{dreh(D.ger,x)},
   sel:x=>{S.sel.has(x)?S.sel.delete(x):S.sel.add(x)},
   swing:()=>{if(confirm('Klappt das Kreuzheben sauber, mit geradem Rücken und ohne Beschwerden? Dann ist der Swing ab jetzt frei.'))D.swing=true},
-  gewichte:()=>{S.danach='';S.v='gewichte'},gew:(g,x)=>{dreh(D.gew[g],+x)},
+  gewichte:()=>{S.danach='';S.v='gewichte'},gew:(g,x)=>{dreh(D.gew[g],+x);if(S.danach!=='frei')S.sel.clear()},
   andere:g=>{const x=prompt('Welches Gewicht in kg?');if(x===null)return;const n=Math.round(parseFloat(x.replace(',','.'))*100)/100;if(!(n>0&&n<=200))return alert('Bitte eine Zahl zwischen 0,5 und 200 eingeben.');if(!D.gew[g].includes(n))D.gew[g].push(n)},
   gewfertig:()=>{const a=S.danach;if(a!=='frei'){S.v=a||'verlauf';return}const f=[...new Set(gewaehlt().filter(e=>mitGewicht(e)&&!D.gew[e.g].length).map(e=>GN[e.g]))];if(f.length)return alert(`Tipp zuerst mindestens ein Gewicht an für: ${und(f)}.`);starte(a)},
-  hanteln:v=>{S.danach=v;S.v='gewichte'},los:starte,warm:()=>{D.lauf.warm=false;D.lauf.bis=0},weiter:()=>{D.lauf.bis=0},
+  eintragen:v=>{S.danach=v;S.v='gewichte'},los:starte,warm:()=>{D.lauf.warm=false;D.lauf.bis=0},weiter:()=>{D.lauf.bis=0},
   r:x=>{const e=E[D.lauf.ids[D.lauf.i]];if(S.halt)return;S.r=Math.max(1,(S.r??ziel(e,st(e,D.lauf.kg[e.id])))+x*(e.sek?5:1))},
   kg:x=>{const l=D.lauf,e=E[l.ids[l.i]],g=[...new Set([...D.gew[e.g],l.kg[e.id]])].sort((a,b)=>a-b),n=g[g.indexOf(l.kg[e.id])+ +x];if(n){l.kg[e.id]=n;S.r=null}},
   satz:()=>{const l=D.lauf,e=E[l.ids[l.i]],kg=l.kg[e.id],z=ziel(e,st(e,kg));(l.s[e.id]??=[]).push({r:S.r??z,kg,z});Object.assign(S,{r:null,halt:0,vid:false});if(l.s[e.id].length>=e.s){naechste();if(!D.lauf)return}l.bis=Date.now()+(mitGewicht(e)?9e4:6e4)},

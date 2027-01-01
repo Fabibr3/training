@@ -23,9 +23,9 @@ function steigern(e,alt,saetze,gewichte){
     const mehr=gewichte.filter(x=>x>kg).sort((a,b)=>a-b)[0];
     if(mehr)return erg(`${String(mehr).replace('.',',')} kg`,mehr);
     if(e.sek)return mehrZahl();
-    if(e.id==='kettlebell-swing')return erg('eine schwerere Kettlebell, diese ist dir zu leicht'); // langsam absenken passt nicht zum Schwung
+    if(['kettlebell-swing','kettlebell-halo','kettlebell-russian-twist'].includes(e.id))return erg('eine schwerere Kettlebell, diese ist dir zu leicht'); // hier gibt es kein langsames Absenken
   }
-  if(!st.slow){st.k=0;st.slow=true;return erg(e.sek?'mit gestreckten Beinen':'3 Sekunden lang absenken')}
+  if(!st.slow&&e.id!=='bicycle-crunch'){st.k=0;st.slow=true;return erg(e.sek?'mit gestreckten Beinen':'3 Sekunden lang absenken')}
   return erg('eine schwerere Übung aus der Liste, diese ist dir zu leicht');
 }
 // Swing: 6 Mal Kreuzheben in mindestens 4 verschiedenen Wochen
