@@ -44,14 +44,15 @@ const hatGew=()=>D.gew.Kettlebell.length+D.gew.Kurzhanteln.length>0;
 const rang=e=>!mitGewicht(e)?1:D.gew[e.g].length?0:2;
 const gibt=m=>UEB.filter(e=>e.m===m&&D.ger.includes(e.g)).sort((a,b)=>rang(a)-rang(b)||b.top-a.top);
 const gesperrt=e=>e.id==='kettlebell-swing'&&!D.swing;
-const neuFuerMich=e=>!D.log.some(l=>l.u.some(u=>u.id===e.id));
+const wieOft=e=>D.log.filter(l=>l.u.some(u=>u.id===e.id)).length;
+const neuFuerMich=e=>!wieOft(e);
 const st=(e,kg)=>D.st[schluessel(e,kg)];
 const startKg=e=>{if(!mitGewicht(e))return null;const g=[...D.gew[e.g]].sort((a,b)=>a-b),k=D.kg[e.id];return k&&g.includes(k)?k:g[0]??null};
 const minuten=l=>Math.round(5+l.reduce((n,e)=>n+e.s*((e.seite?80:45)+(mitGewicht(e)?90:60)),0)/60);
 const gewaehlt=()=>MUS.flatMap(m=>S.mus.has(m)?gibt(m):[]).filter(e=>S.sel.has(e.id));
-function vorwahl(){ // die beste Übung je Muskel ist schon angehakt, aber nur eine, für die alles da ist
+function vorwahl(){ // je Muskel ist die am seltensten gemachte Übung schon angehakt (Gerät zuerst, bei Gleichstand die beste), aber nur eine, für die alles da ist
   S.sel.forEach(i=>{const e=E[i];if(!S.mus.has(e.m)||!D.ger.includes(e.g)||gesperrt(e))S.sel.delete(i)});
-  S.mus.forEach(m=>{const l=gibt(m).filter(e=>!gesperrt(e));if(l.length&&rang(l[0])<2&&!l.some(e=>S.sel.has(e.id)))S.sel.add(l[0].id)});
+  S.mus.forEach(m=>{const l=gibt(m).filter(e=>!gesperrt(e));if(l.length&&rang(l[0])<2&&!l.some(e=>S.sel.has(e.id)))S.sel.add(l.filter(e=>rang(e)===rang(l[0])).reduce((a,e)=>wieOft(e)<wieOft(a)?e:a).id)});
 }
 
 const wochenziel=()=>{const n=radWoche(D.log,Date.now());return`<span class="ziel"><span class="punkte" aria-hidden="true">${Array.from({length:RADZIEL},(_,i)=>`<i class="${i<n?'an':''}"></i>`).join('')}</span>${n>=RADZIEL?'Wochenziel geschafft':`${n} von ${RADZIEL} Rad-Tagen diese Woche`}</span>`};
@@ -62,7 +63,8 @@ const zurueck=(t,ziel='start')=>`<header class="tkopf">${b('v:'+ziel,ic('back'),
 const zeile=(e,wahl)=>{
   const z=`${e.s} × ${kurz(e,ziel(e,st(e,startKg(e))))}`;
   const unten=gesperrt(e)?swingText():`${z}, ${GN[e.g]}`;
-  const inhalt=`${fig(e,'klein')}<span class="tx"><b>${e.n}${e.top?'<em class="top">Top</em>':''}</b><small>${unten}</small></span>`;
+  const oft=wahl&&D.log.length?`<small>${neuFuerMich(e)?'Noch nie':wieOft(e)+' Mal'} gemacht</small>`:''; // vor dem ersten Training stünde sonst überall dasselbe
+  const inhalt=`${fig(e,'klein')}<span class="tx"><b>${e.n}${e.top?'<em class="top">Top</em>':''}</b><small>${unten}</small>${oft}</span>`;
   if(!wahl)return`<div class="zeile">${inhalt}</div>`;
   if(gesperrt(e))return swingStand(D.log).frei?b('swing',inhalt+ic('schloss'),'zeile'):`<div class="zeile zu">${inhalt}${ic('schloss')}</div>`;
   return b('sel:'+e.id,`${inhalt}<span class="haken">${S.sel.has(e.id)?ic('ok'):''}</span>`,'zeile',`aria-pressed="${S.sel.has(e.id)}"`);
